@@ -110,7 +110,7 @@ before `loot` before `projectile_launcher`).
 - **One check runner (decided 2026-12-09, website build step 8):** `scripts/verify/all.mjs` is THE gate
   list (the engine's shared runner, loaded from the engine checkout `Cargo.lock` pins, like
   Dungeon-Crawler): `node scripts/verify/all.mjs --fast [--verify <stem>]` while working, the full check
-  through the check queue (`node ../Retreat-Engine-3D/scripts/checks/queue_submit.mjs --wait`). Gates:
+  through the check queue (`node ../Retreat-Engine-3D/scripts/checks/queue_submit.mjs --risk <low|medium|high> --wait`; level: root `CLAUDE.md`, "When to run which checks"). Gates:
   fmt, sounds `--check`, build, test, clippy, wasm32 (`--fast` only; a full run has the web build), web
   build, every `scripts/verify/*.cmds` natively and in the browser, `simulation/*.cmds` with
   `--no-render`; timing gates by what changed (`whenChanged` in `all.mjs`): the network check native and
