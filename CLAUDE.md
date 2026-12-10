@@ -167,6 +167,21 @@ before `loot` before `projectile_launcher`).
   engine's tests (a fake platform), because an expired signed token cannot be made cheaply. PNGs:
   `target/snapshots/platform/play_page.png`, `inventory.png`, `market.png`; logs `target/platform/`.
   Needs PostgreSQL's server binaries (`RETREAT_PG_BIN` or the usual places) and Chrome or Edge.
+- **Hand test through the website: `play-site.bat`** (`scripts/platform/play_site.mjs`, decided 2026-12-10, website
+  step 8 follow-up): builds (cargo, web build, the pinned website), starts PostgreSQL, the website on
+  `127.0.0.1:8080` and the linked arena server, opens the default browser, prints the steps; Ctrl+C or closing the
+  window stops all three. State lives in **`target/platform-site/`** (kept between runs, deleted by `cargo clean`):
+  `postgres/data` (the cluster: accounts, items, listings), `postgres/arena-server-key.txt` (the arena key, made once
+  by the owner command, replaced only when the site refuses it; never committed), `builds/` (`arena/` = `target/web`,
+  `stub/`), `logs/`, `records/` (the engine's record store, `--records-dir`), `processes.json` (pids, so a start after a killed run stops the leftovers). PostgreSQL is
+  started as `postgres` directly (not `pg_ctl start`, which detaches it), so closing the window ends it too; the
+  next start recovers it. **Match length:** the real 180 s match by default (the real game); `--short` ends the
+  first match 30 s after the first player appears (`scripts/platform/short_first_match.cmds`). Other options:
+  `--no-browser`, `--no-build`, `--port <n>`. One copy of the website steps: `website.mjs` (shared with the
+  end-to-end check). Pure parts (options, paths, arguments, text, key probe) in `play_site_plan.mjs`, tested by
+  gate `platform:unit`; `--self-check` (gate `platform:play_site`, a timing gate) starts everything twice in a
+  temporary state folder and checks the offer, the build, Play, an account surviving the restart, the kept key, and
+  that everything stops.
 
 ## Status
 

@@ -1,5 +1,6 @@
-// The website (Retreat-Website) the end-to-end check plays through: where its source comes from, its
-// build, a throwaway PostgreSQL, the owner commands and the running site. Used by end_to_end.mjs.
+// The website (Retreat-Website) the arena is played through: where its source comes from, its build,
+// PostgreSQL (throwaway for the end-to-end check, persistent for play_site.mjs), the owner commands and
+// the running site. Used by end_to_end.mjs and play_site.mjs (the one copy of these steps).
 //
 // Source: the commit pinned in WEBSITE_COMMIT, fetched (shallow) into target/website/<first 12>/ and
 // built there with its own target folder target/website-target/ (the check queue's clone has no
@@ -11,9 +12,10 @@
 // newest C:\Program Files\PostgreSQL\<v>\bin or /usr/lib/postgresql/<v>/bin), the same rule as the
 // website's own throwaway cluster: initdb into a temp folder, trust auth on a free 127.0.0.1 port,
 // deleted when the check ends. The PC's PostgreSQL service and its password are never used.
+// The persistent cluster of play_site.mjs is the same, but in a folder it keeps (accounts survive).
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
@@ -27,12 +29,12 @@ const EXE = process.platform === "win32" ? ".exe" : "";
 export function websiteCheckout(arenaRoot) {
   const override = process.env.RETREAT_WEBSITE_DIR;
   if (override) {
-    console.log(`end_to_end: using the website in ${override} (RETREAT_WEBSITE_DIR), not the pinned one`);
+    console.log(`website: using the website in ${override} (RETREAT_WEBSITE_DIR), not the pinned one`);
     return resolve(override);
   }
   const checkout = join(arenaRoot, "target", "website", WEBSITE_COMMIT.slice(0, 12));
   if (existsSync(join(checkout, "Cargo.toml"))) return checkout;
-  console.log(`end_to_end: fetching Retreat-Website ${WEBSITE_COMMIT.slice(0, 7)} into ${checkout}`);
+  console.log(`website: fetching Retreat-Website ${WEBSITE_COMMIT.slice(0, 7)} into ${checkout}`);
   rmSync(checkout, { recursive: true, force: true });
   mkdirSync(checkout, { recursive: true });
   const git = (...args) =>
@@ -51,7 +53,7 @@ export function websiteCheckout(arenaRoot) {
 
 /** Builds `retreat_site` in `checkout` (into `targetDir`) and returns the binary's path. */
 export function buildWebsite(checkout, targetDir) {
-  console.log(`end_to_end: building retreat_site (${checkout})`);
+  console.log(`website: building retreat_site (${checkout})`);
   const result = spawnSync("cargo", ["build", "-p", "retreat_site"], {
     cwd: checkout,
     env: { ...process.env, CARGO_TARGET_DIR: targetDir },
@@ -127,6 +129,59 @@ export async function startThrowawayPostgres() {
   return { url: `postgres://postgres@127.0.0.1:${port}/retreat`, stop };
 }
 
+/** Runs a PostgreSQL tool of `bin`; nothing is piped (see startThrowawayPostgres). */
+function runPostgresTool(bin, tool, args, logFile) {
+  const result = spawnSync(join(bin, `${tool}${EXE}`), args, { stdio: "ignore", windowsHide: true });
+  if (result.status !== 0) throw new Error(`${tool} ${args.join(" ")} failed (exit ${result.status}); PostgreSQL log: ${logFile}`);
+}
+
+/**
+ * Starts the PostgreSQL cluster kept in `dir` (created on first use: `dir/data`, database `retreat`,
+ * trust auth on 127.0.0.1 only, a free port each start). A cluster still running from a run that was
+ * killed is stopped first. Returns `{ url, created, stop }`; `stop` is a fast shutdown that keeps the data.
+ */
+export async function startPersistentPostgres(dir) {
+  const bin = postgresBinDir();
+  const data = join(dir, "data");
+  const logFile = join(dir, "postgres.log");
+  mkdirSync(dir, { recursive: true });
+  const pgCtl = (args) => spawnSync(join(bin, `pg_ctl${EXE}`), ["-D", data, ...args], { stdio: "ignore", windowsHide: true });
+  const created = !existsSync(join(data, "PG_VERSION"));
+  if (created) {
+    rmSync(data, { recursive: true, force: true });
+    runPostgresTool(bin, "initdb", ["-D", data, "-U", "postgres", "--auth=trust", "--encoding=UTF8", "--locale=C"], logFile);
+    const socketLine = process.platform === "win32" ? "" : `unix_socket_directories = '${dir}'\n`;
+    appendFileSync(join(data, "postgresql.conf"), `\nlisten_addresses = '127.0.0.1'\n${socketLine}`);
+  } else if (pgCtl(["status"]).status === 0) {
+    console.log("website: stopping the PostgreSQL left running by an earlier run");
+    pgCtl(["-m", "fast", "-w", "stop"]);
+  }
+  const port = await freePort();
+  // `postgres` itself, as a child in this console (not `pg_ctl start`, which detaches it): when the
+  // console window closes, Windows ends it with the website and the game server.
+  const server = spawn(join(bin, `postgres${EXE}`), ["-D", data, "-p", String(port)], {
+    stdio: ["ignore", openSync(logFile, "a"), openSync(logFile, "a")],
+    windowsHide: true,
+  });
+  const ready = Date.now() + 60_000;
+  while (spawnSync(join(bin, `pg_isready${EXE}`), ["-h", "127.0.0.1", "-p", String(port), "-U", "postgres", "-q"], { stdio: "ignore", windowsHide: true }).status !== 0) {
+    if (server.exitCode !== null || Date.now() > ready) throw new Error(`PostgreSQL did not start on port ${port}; PostgreSQL log: ${logFile}`);
+    await new Promise((wake) => setTimeout(wake, 250));
+  }
+  const stop = () => {
+    pgCtl(["-m", "fast", "-w", "-t", "30", "stop"]);
+  };
+  if (created) {
+    try {
+      runPostgresTool(bin, "createdb", ["-h", "127.0.0.1", "-p", String(port), "-U", "postgres", "retreat"], logFile);
+    } catch (error) {
+      stop();
+      throw error;
+    }
+  }
+  return { url: `postgres://postgres@127.0.0.1:${port}/retreat`, created, stop, isRunning: () => pgCtl(["status"]).status === 0 };
+}
+
 /** Runs `retreat_site owner <line>` and returns its JSON answer (throws with the site's message). */
 export function ownerCommand(siteExe, databaseUrl, line) {
   const result = spawnSync(siteExe, ["owner", ...line.split(" ")], {
@@ -149,9 +204,9 @@ export function findKey(value, key) {
   return undefined;
 }
 
-/** Starts `retreat_site serve`; resolves with `{ url, process }` once /health answers. */
-export async function startSite(siteExe, databaseUrl, buildsDir, logFile) {
-  const port = await freePort();
+/** Starts `retreat_site serve` (on `port`, else a free one); resolves with `{ url, process }` once /health answers. */
+export async function startSite(siteExe, databaseUrl, buildsDir, logFile, port = undefined) {
+  port ??= await freePort();
   const site = spawn(siteExe, ["serve"], {
     env: { ...process.env, RETREAT_DATABASE_URL: databaseUrl, RETREAT_BIND: `127.0.0.1:${port}`, RETREAT_BUILDS_DIR: buildsDir },
     stdio: ["ignore", "pipe", "pipe"],

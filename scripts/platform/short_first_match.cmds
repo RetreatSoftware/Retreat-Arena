@@ -1,0 +1,7 @@
+# The arena server of `play-site.bat --short` (play_site.mjs): the first match ends 30 s after the first
+# player appears (SHORT_MATCH_SECONDS in play_site_plan.mjs), so a hand test reaches the winner and the
+# Arena Champion Token quickly. Later matches are the real ones. Run with --real-time.
+wait_until 4294967295 assert.spawn_count 1
+match.set_clock 30
+# The script must not end (on native the end of a script exits the server): about two years.
+wait 4294967295

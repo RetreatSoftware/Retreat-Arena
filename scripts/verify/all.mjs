@@ -13,7 +13,8 @@
 //
 // Timing gates run last, one at a time, only when a changed file can affect what they prove (the
 // root CLAUDE.md; `whenChanged` below is the one mapping): the network check (native and browser
-// client), the website end-to-end check (scripts/platform/end_to_end.mjs, website build step 8) and
+// client), the website end-to-end check (scripts/platform/end_to_end.mjs, website build step 8), the
+// setup of the hand-test launcher play-site.bat (play_site.mjs --self-check) and
 // the module selections (scripts/combinations/check.mjs, about 15 minutes; not a timing check, but it
 // builds six copies of the game and is needed only when src/, template.json, Cargo.toml or a script
 // changed, Arena CLAUDE.md).
@@ -32,6 +33,8 @@ const WEB = ["scripts/web/**"];
 export const ARENA_GATES = [
   { name: "fmt", pool: "tool", mode: "both", run: ["cargo", "fmt", "--all", "--check"] },
   { name: "sounds", pool: "tool", run: ["node", "scripts/sounds/generate.mjs", "--check"] },
+  // The pure parts of the website launcher play-site.bat (scripts/platform/play_site_plan.mjs).
+  { name: "platform:unit", pool: "tool", mode: "both", run: ["node", "--test", "scripts/platform/play_site_plan.test.mjs"] },
   { name: "build", pool: "cargo", uses: ["target-debug"], run: ["cargo", "build"] },
   { name: "test", pool: "cargo", mode: "both", uses: ["target-debug"], run: ["cargo", "test"], fastArgs: [] },
   { name: "clippy", pool: "cargo", uses: ["target-debug"], run: ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"] },
@@ -84,6 +87,15 @@ export const ARENA_GATES = [
     run: ["node", "scripts/platform/end_to_end.mjs", "--timeout", "1500"],
     whenChanged: { paths: [...GAME, ...WEB, "scripts/platform/**"], except: [] },
     timeoutSeconds: 1800,
+  },
+  // play-site.bat's setup, twice in a temporary state folder (play_site.mjs --self-check).
+  {
+    name: "platform:play_site",
+    pool: "timing",
+    needs: ["build", "web_build"],
+    run: ["node", "scripts/platform/play_site.mjs", "--self-check", "--no-build"],
+    whenChanged: { paths: [...GAME, ...WEB, "scripts/platform/**", "play-site.bat"], except: [] },
+    timeoutSeconds: 900,
   },
   {
     name: "combinations",

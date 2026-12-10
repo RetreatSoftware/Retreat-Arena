@@ -80,6 +80,22 @@ If the printed address is wrong (a VPN), pass the computer's address:
 .\play-lan.bat -LanAddress 192.168.1.20
 ```
 
+## Play through the website (accounts, items, marketplace)
+
+```powershell
+.\play-site.bat
+```
+
+Builds what is needed, starts the Retreat website on this PC with the arena, and opens it in your
+browser (use Chrome or Edge). Sign up, open Games > Arena > Play, and win a match (alone, you win when
+the clock ends): your inventory then holds an **Arena Champion Token**, which you can list on the
+Market. Balances are test balances with no value. `.\play-site.bat --short` ends the first match 30
+seconds after you appear instead of after three minutes.
+
+Ctrl+C (then `Y`) or closing the window stops everything. Accounts and items stay for the next start
+(in `target\platform-site`; `cargo clean` deletes them). It needs PostgreSQL installed (its programs
+are used; the PostgreSQL service and its password are not).
+
 ## Package for players
 
 One folder, `dist`, to copy to the Windows PC that hosts the game: a smaller browser game (release
