@@ -77,7 +77,7 @@ before `loot` before `projectile_launcher`).
   for that; the server puts B's character beside A's path and, once B aims (the yaw is the signal),
   puts A on the spot B aims at; B's script holds that spot (`assert.movement_near`).
   The network runner starts the executable itself and sets `BEVY_ASSET_ROOT`.
-- `play.bat` (`scripts/play.ps1`): a local server and two client windows. `play-lan.bat`
+- `play.bat` (`scripts/play.ps1`): a local server and one client window (`play.bat -ClientCount 2` opens two, decided with the user 2026-12-02). `play-lan.bat`
   (`scripts/play-lan.ps1`, decided 2026-11-26): web build, then a server that serves it to the local
   network over HTTPS (`--serve-web`, engine capability).
 - `scripts/package.mjs` (package plan P2, decided 2026-11-27; `../PACKAGE_PLAN.md`): the game for

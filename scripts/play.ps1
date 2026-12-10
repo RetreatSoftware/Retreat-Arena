@@ -1,7 +1,8 @@
 # Local play: builds the game, starts a server in the background and two client windows.
 # Closing both client windows (or Ctrl+C here) stops the server. Run through play.bat.
-# -Port changes the server's UDP port.
-param([int]$Port = 5000)
+# -Port changes the server's UDP port. -ClientCount sets how many client windows open (default 1;
+# `play.bat -ClientCount 2` opens two to test with a second player).
+param([int]$Port = 5000, [ValidateRange(1, 8)][int]$ClientCount = 1)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -41,12 +42,12 @@ try {
     }
     Write-Host "play: server running on port $Port (log: $serverLog)"
 
-    $clients = foreach ($number in 1, 2) {
+    $clients = foreach ($number in 1..$ClientCount) {
         Start-Process $exe -ArgumentList '--connect', "https://127.0.0.1:$Port", '--cert-hash', $hash `
             -WorkingDirectory $root -NoNewWindow -PassThru
     }
     $processes += $clients
-    Write-Host 'play: two clients started. Close both windows to stop the server.'
+    Write-Host "play: $ClientCount client window(s) started. Close them to stop the server."
     $clients | Wait-Process
 } finally {
     $processes | Where-Object { -not $_.HasExited } | Stop-Process -Force
