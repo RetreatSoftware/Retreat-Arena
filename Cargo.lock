@@ -5299,7 +5299,7 @@ dependencies = [
 [[package]]
 name = "retreat_engine"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Engine-3D#bd790e6e48ce493e65e567f670c91dfef5dafb1b"
+source = "git+https://github.com/RetreatSoftware/Retreat-Engine-3D#a11cdd824867293108b81d92cbb486d122db905b"
 dependencies = [
  "bevy",
  "bevy_rapier3d",
@@ -5320,7 +5320,7 @@ dependencies = [
 [[package]]
 name = "retreat_engine_api"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Engine-3D#bd790e6e48ce493e65e567f670c91dfef5dafb1b"
+source = "git+https://github.com/RetreatSoftware/Retreat-Engine-3D#a11cdd824867293108b81d92cbb486d122db905b"
 dependencies = [
  "bevy",
  "postcard",
@@ -5332,7 +5332,7 @@ dependencies = [
 [[package]]
 name = "retreat_gameplay_api"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5342,7 +5342,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_arena"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5352,7 +5352,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_character_movement"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5363,7 +5363,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_character_visuals"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5373,7 +5373,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_combat_hud"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5383,7 +5383,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_health"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5394,7 +5394,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_inventory"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5405,7 +5405,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_loot"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5416,7 +5416,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_match"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5427,7 +5427,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_player_spawn"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5437,7 +5437,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_projectile_launcher"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5449,7 +5449,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_rifle"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5461,7 +5461,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_third_person_camera"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5476,7 +5476,7 @@ source = "git+https://github.com/RetreatSoftware/Retreat-CoreSDK#c0baf38adf54767
 [[package]]
 name = "retreat_weapon_kit"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#2d1504fa8e05f10fc40fd042012f723242e12074"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
 dependencies = [
  "bevy",
  "retreat_engine_api",

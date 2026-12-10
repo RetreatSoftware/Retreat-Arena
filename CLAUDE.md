@@ -107,6 +107,15 @@ before `loot` before `projectile_launcher`).
   `--headless --no-render`: a software renderer would take minutes per script.
 - Per change: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`,
   `cargo check --target wasm32-unknown-unknown`, the verify scripts.
+- **One check runner (decided 2026-12-09, website build step 8):** `scripts/verify/all.mjs` is THE gate
+  list (the engine's shared runner, loaded from the engine checkout `Cargo.lock` pins, like
+  Dungeon-Crawler): `node scripts/verify/all.mjs --fast [--verify <stem>]` while working, the full check
+  through the check queue (`node ../Retreat-Engine-3D/scripts/checks/queue_submit.mjs --wait`). Gates:
+  fmt, sounds `--check`, build, test, clippy, wasm32 (`--fast` only; a full run has the web build), web
+  build, every `scripts/verify/*.cmds` natively and in the browser, `simulation/*.cmds` with
+  `--no-render`; timing gates by what changed (`whenChanged` in `all.mjs`): the network check native and
+  `--browser`, and `combinations` (not a timing check, but 15 minutes and needed
+  only for `src/`, `template.json`, `Cargo.toml` or script changes).
 
 ## Game numbers (decided 2026-11-25; set in `src/arena_game.rs`, those of an optional module in `src/modules/<id>/`)
 
