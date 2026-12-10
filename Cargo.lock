@@ -3326,6 +3326,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1a9fcbcc408c5526c3ab80d534e5c86e7967c1fb7aa0a8c76abd1edc27deb877"
 
 [[package]]
+name = "http"
+version = "1.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a07dc2d082802d1782faa5b3c8ac252f3a4fc89f51e76c3f37dc2d1a5b857c05"
+dependencies = [
+ "bytes",
+ "itoa",
+]
+
+[[package]]
+name = "httparse"
+version = "1.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
+
+[[package]]
 name = "hybrid-array"
 version = "0.4.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5290,6 +5306,7 @@ dependencies = [
  "retreat_module_inventory",
  "retreat_module_loot",
  "retreat_module_match",
+ "retreat_module_match_rewards",
  "retreat_module_player_spawn",
  "retreat_module_projectile_launcher",
  "retreat_module_rifle",
@@ -5299,7 +5316,7 @@ dependencies = [
 [[package]]
 name = "retreat_engine"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Engine-3D#a11cdd824867293108b81d92cbb486d122db905b"
+source = "git+https://github.com/RetreatSoftware/Retreat-Engine-3D#12e7ff4409a63e30a0b7273ba5c99fb03aecd752"
 dependencies = [
  "bevy",
  "bevy_rapier3d",
@@ -5311,6 +5328,7 @@ dependencies = [
  "rustls",
  "serde",
  "tokio",
+ "ureq",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -5320,7 +5338,7 @@ dependencies = [
 [[package]]
 name = "retreat_engine_api"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Engine-3D#a11cdd824867293108b81d92cbb486d122db905b"
+source = "git+https://github.com/RetreatSoftware/Retreat-Engine-3D#12e7ff4409a63e30a0b7273ba5c99fb03aecd752"
 dependencies = [
  "bevy",
  "postcard",
@@ -5332,7 +5350,7 @@ dependencies = [
 [[package]]
 name = "retreat_gameplay_api"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5342,7 +5360,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_arena"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5352,7 +5370,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_character_movement"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5363,7 +5381,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_character_visuals"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5373,7 +5391,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_combat_hud"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5383,7 +5401,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_health"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5394,7 +5412,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_inventory"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5405,7 +5423,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_loot"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5416,7 +5434,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_match"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5425,9 +5443,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "retreat_module_match_rewards"
+version = "0.1.0"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
+dependencies = [
+ "bevy",
+ "retreat_engine_api",
+ "retreat_gameplay_api",
+]
+
+[[package]]
 name = "retreat_module_player_spawn"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5437,7 +5465,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_projectile_launcher"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5449,7 +5477,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_rifle"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5461,7 +5489,7 @@ dependencies = [
 [[package]]
 name = "retreat_module_third_person_camera"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5476,7 +5504,7 @@ source = "git+https://github.com/RetreatSoftware/Retreat-CoreSDK#c0baf38adf54767
 [[package]]
 name = "retreat_weapon_kit"
 version = "0.1.0"
-source = "git+https://github.com/RetreatSoftware/Retreat-Modules#0c171a092b274415dd37b9320f3d733be7b593be"
+source = "git+https://github.com/RetreatSoftware/Retreat-Modules#49c1c9f19bbdd96a665d3160e1aef990150b0d5a"
 dependencies = [
  "bevy",
  "retreat_engine_api",
@@ -5604,6 +5632,7 @@ version = "0.23.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
 dependencies = [
+ "log",
  "once_cell",
  "ring",
  "rustls-pki-types",
@@ -6462,6 +6491,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
+name = "ureq"
+version = "3.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d"
+dependencies = [
+ "base64 0.23.1",
+ "log",
+ "percent-encoding",
+ "rustls",
+ "rustls-pki-types",
+ "ureq-proto",
+ "utf8-zero",
+ "webpki-roots",
+]
+
+[[package]]
+name = "ureq-proto"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab9375d563e483ef4fa1268fbd7c0fefc0e39598920872e1e7eff4f05210b57"
+dependencies = [
+ "base64 0.23.1",
+ "http",
+ "httparse",
+ "log",
+]
+
+[[package]]
 name = "url"
 version = "2.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6472,6 +6529,12 @@ dependencies = [
  "percent-encoding",
  "serde",
 ]
+
+[[package]]
+name = "utf8-zero"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
 
 [[package]]
 name = "utf8_iter"
@@ -6754,6 +6817,15 @@ checksum = "5a6580f308b1fad9207618087a65c04e7a10bc77e02c8e84e9b00dd4b12fa0bb"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "webpki-roots"
+version = "1.0.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
+dependencies = [
+ "rustls-pki-types",
 ]
 
 [[package]]

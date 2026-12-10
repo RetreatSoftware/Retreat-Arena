@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use retreat_engine::net::client::NetClient;
 use retreat_engine::net::server::NetServer;
 use retreat_engine::{CommandScript, dispatch_command_line};
-use retreat_engine_api::GameCamera;
+use retreat_engine_api::{GameCamera, PlatformItemType};
 use retreat_gameplay_api::{
     CharacterSize, ItemCatalog, MAX_PLAYERS, PlayerRoster, RosterEntry, SoundCue,
 };
@@ -19,6 +19,9 @@ use retreat_module_character_visuals::{
 use retreat_module_combat_hud::{CombatHudConfig, CombatHudModulePlugin};
 use retreat_module_health::{HealthConfig, HealthModulePlugin};
 use retreat_module_match::{MatchConfig, MatchModulePlugin};
+use retreat_module_match_rewards::{
+    MatchReward, MatchRewardRecipients, MatchRewardsConfig, MatchRewardsModulePlugin,
+};
 use retreat_module_player_spawn::PlayerSpawnModulePlugin;
 use retreat_module_rifle::{RifleConfig, RifleModulePlugin};
 use retreat_module_third_person_camera::ThirdPersonCameraModulePlugin;
@@ -88,6 +91,28 @@ fn match_rules() -> MatchConfig {
         end_sound: sound("match_end", 0.45),
     }
 }
+
+/// What a match winner obtains on the platform (decided 2026-12-09, Retreat-Website build step 8; a
+/// placeholder, not an economy design): one tradable "Arena Champion Token". Granted only by a server
+/// linked to the website (`RETREAT_PLATFORM_URL`); see CLAUDE.md "Platform".
+fn match_rewards() -> MatchRewardsConfig {
+    MatchRewardsConfig {
+        item_types: vec![PlatformItemType {
+            type_key: CHAMPION_TOKEN.to_string(),
+            name: "Arena Champion Token".to_string(),
+            tradable: true,
+        }],
+        schema_version: 1,
+        rewards: vec![MatchReward {
+            type_key: CHAMPION_TOKEN.to_string(),
+            recipients: MatchRewardRecipients::Winner,
+            min_players: 1,
+        }],
+    }
+}
+
+/// The platform item a match winner obtains (a placeholder, not an economy design).
+const CHAMPION_TOKEN: &str = "arena_champion_token";
 
 /// A sound of `assets/sounds/` (made by `scripts/sounds/generate.mjs`) at `volume`. The volumes
 /// (recorded in CLAUDE.md) keep what repeats quiet and what matters louder.
@@ -186,6 +211,7 @@ pub fn add_arena_plugins(app: &mut App) {
         .insert_resource(health())
         .insert_resource(combat_hud())
         .insert_resource(match_rules())
+        .insert_resource(match_rewards())
         .insert_resource(player_roster())
         .insert_resource(ItemCatalog(setup.items.clone()))
         .insert_resource(movement())
@@ -198,6 +224,7 @@ pub fn add_arena_plugins(app: &mut App) {
         CharacterVisualsModulePlugin,
         HealthModulePlugin,
         MatchModulePlugin,
+        MatchRewardsModulePlugin,
         RifleModulePlugin,
         CombatHudModulePlugin,
     ))

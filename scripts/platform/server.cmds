@@ -1,0 +1,16 @@
+# The arena server of the end-to-end check (end_to_end.mjs), linked to the website through
+# RETREAT_PLATFORM_URL and RETREAT_PLATFORM_KEY. The browser player (client 0, the first connection)
+# joins under the platform's player id, fires three shots, and the match is ended: the only player
+# wins and the server grants the Arena Champion Token through the website.
+wait_until 60000 assert.net_clients 1
+wait_until 60000 assert.spawn_count 1
+match.set_clock 600
+# The browser player has played: three rifle shots (30 rounds, then 27).
+wait_until 60000 assert.rifle_ammo 0 27
+match.end
+wait_until 640 assert.match_rewards_granted 1
+wait_until 1920 assert.platform_replies grant_item 1
+# end_to_end.mjs reads this line, then tries the refused joins against this server.
+net.status
+# Stays up until end_to_end.mjs ends it (about 13 minutes at most).
+wait 100000

@@ -1,0 +1,4 @@
+# A native client of the end-to-end check (end_to_end.mjs) whose play token the server must refuse
+# (a reused token, or a key the website revoked). It fails here: end_to_end.mjs expects that, and the
+# server's log names the refusal.
+wait_until 1280 assert.net_joined

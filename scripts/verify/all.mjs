@@ -13,7 +13,8 @@
 //
 // Timing gates run last, one at a time, only when a changed file can affect what they prove (the
 // root CLAUDE.md; `whenChanged` below is the one mapping): the network check (native and browser
-// client) and the module selections (scripts/combinations/check.mjs, about 15 minutes; not a timing check, but it
+// client), the website end-to-end check (scripts/platform/end_to_end.mjs, website build step 8) and
+// the module selections (scripts/combinations/check.mjs, about 15 minutes; not a timing check, but it
 // builds six copies of the game and is needed only when src/, template.json, Cargo.toml or a script
 // changed, Arena CLAUDE.md).
 
@@ -77,6 +78,14 @@ export const ARENA_GATES = [
     whenChanged: { paths: [...GAME, ...WEB, "scripts/verify/network/**"], except: [] },
   },
   {
+    name: "platform:end_to_end",
+    pool: "timing",
+    needs: ["build", "web_build"],
+    run: ["node", "scripts/platform/end_to_end.mjs", "--timeout", "1500"],
+    whenChanged: { paths: [...GAME, ...WEB, "scripts/platform/**"], except: [] },
+    timeoutSeconds: 1800,
+  },
+  {
     name: "combinations",
     pool: "timing",
     needs: ["build"],
@@ -104,7 +113,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     entries: ARENA_GATES,
     argv: process.argv.slice(2),
     title: "arena checks",
-    pictureFolders: ["target/snapshots", "target/snapshots/web", "target/combinations"],
+    pictureFolders: ["target/snapshots", "target/snapshots/web", "target/snapshots/platform", "target/combinations"],
   });
   process.exit(code);
 }

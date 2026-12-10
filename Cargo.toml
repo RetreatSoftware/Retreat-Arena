@@ -25,6 +25,7 @@ retreat_gameplay_api = { git = "https://github.com/RetreatSoftware/Retreat-Modul
 retreat_module_arena = { git = "https://github.com/RetreatSoftware/Retreat-Modules" }
 retreat_module_health = { git = "https://github.com/RetreatSoftware/Retreat-Modules" }
 retreat_module_match = { git = "https://github.com/RetreatSoftware/Retreat-Modules" }
+retreat_module_match_rewards = { git = "https://github.com/RetreatSoftware/Retreat-Modules" }
 retreat_module_player_spawn = { git = "https://github.com/RetreatSoftware/Retreat-Modules" }
 retreat_module_character_movement = { git = "https://github.com/RetreatSoftware/Retreat-Modules" }
 retreat_module_third_person_camera = { git = "https://github.com/RetreatSoftware/Retreat-Modules" }

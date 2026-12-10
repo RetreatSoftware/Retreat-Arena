@@ -114,7 +114,7 @@ before `loot` before `projectile_launcher`).
   fmt, sounds `--check`, build, test, clippy, wasm32 (`--fast` only; a full run has the web build), web
   build, every `scripts/verify/*.cmds` natively and in the browser, `simulation/*.cmds` with
   `--no-render`; timing gates by what changed (`whenChanged` in `all.mjs`): the network check native and
-  `--browser`, and `combinations` (not a timing check, but 15 minutes and needed
+  `--browser`, `platform:end_to_end`, and `combinations` (not a timing check, but 15 minutes and needed
   only for `src/`, `template.json`, `Cargo.toml` or script changes).
 
 ## Game numbers (decided 2026-11-25; set in `src/arena_game.rs`, those of an optional module in `src/modules/<id>/`)
@@ -133,6 +133,40 @@ before `loot` before `projectile_launcher`).
 | Character size (decided 2026-11-26) | the fox: radius 0.35 m, height 1.2 m, eyes 1.0 m |
 | HUD | hit marker 0.2 s, text size 28, crosshair 24 px, picked-up items named for 2 s at the bottom |
 | Sound volumes (decided 2026-11-26, not judged by ear) | shot 0.3, reload 0.35, rocket 0.45, explosion 0.65, hit 0.35, death 0.45, respawn 0.3, jump 0.2, dash 0.3, match start and end 0.45, pickup 0.35 (launcher 0.45, from the dead 0.3), health kit used 0.35 |
+
+## Platform (decided 2026-12-09, Retreat-Website build step 8)
+
+- **The arena is played from the website.** The website's Play page frames the arena web build at
+  `/builds/arena/index.html#play_token=<token>`; the engine reads and clears the fragment at launch and
+  the first hello carries the token. The arena server is the same executable started with
+  `RETREAT_PLATFORM_URL` (the website) and `RETREAT_PLATFORM_KEY` (the arena's server key from
+  `retreat_site owner site.owner.server_key_create arena`; never committed, never in a file of this
+  repository): it verifies every play token with the website (engine "Platform adapter and deferred
+  identity") and lets the player in under the platform's per-game player id. Without the variables
+  (`play.bat`, LAN play, every other check) nothing changes.
+- **How the page finds the server:** the server runs with `--server-offer-file <builds dir>/arena/retreat-server.json`;
+  the website serves it beside the build (no-store) and the page joins `https://<page host>:<port>`. So
+  the arena server runs on the website's host (local and development use). A deployed site needs the
+  address from the website instead; open until the cloud vendor is chosen.
+- **What a player obtains (a placeholder, not an economy design):** module `match_rewards` (core, in
+  `add_arena_plugins`; inert without a platform; generic: the items, trigger and recipients are this
+  game's `arena_game.rs::match_rewards` config) declares one tradable item type, "Arena Champion Token"
+  (`arena_champion_token`, schema 1), and grants one to the winner of each match (recipients `Winner`,
+  `min_players` 1; a draw grants nothing), idempotent per run, match, item type and player. The
+  game never touches balances. **No score reporting** to website boards yet (optional in step 8; left
+  out to keep the step small: the engine's `PlatformCall::DeclareBoards` / `ReportScore` exist; what is
+  missing is a generic module that decides which scores to report).
+- **End-to-end check** `scripts/platform/end_to_end.mjs` (gate `platform:end_to_end`, a timing gate): a
+  throwaway PostgreSQL and the website (`scripts/platform/website.mjs`: the Retreat-Website commit pinned
+  there, fetched into `target/website/` and built into `target/website-target/`; `RETREAT_WEBSITE_DIR`
+  uses a checkout of one's own), the arena key, the arena server (`scripts/platform/server.cmds`), headless
+  Chrome through the website (sign up, Play form, three shots as `net.send rifle.fire` through `__retreat.command` in the frame: a headless frame gets no pointer lock),
+  the server ends the match and grants the token, the inventory shows it, it is listed on the
+  marketplace; a native client with the reused token is refused (`token_used`), and after the key is
+  revoked one with a fresh token is refused (`server_key_revoked`). An expired token is covered by the
+  engine's tests (a fake platform), because an expired signed token cannot be made cheaply. PNGs:
+  `target/snapshots/platform/play_page.png`, `inventory.png`, `market.png`; logs `target/platform/`.
+  Needs PostgreSQL's server binaries (`RETREAT_PG_BIN` or the usual places) and Chrome or Edge.
 
 ## Status
 
