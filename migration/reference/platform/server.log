@@ -1,0 +1,19 @@
+2026-12-11T14:53:11.460023Z  INFO bevy_diagnostic::system_information_diagnostics_plugin::internal: SystemInfo { os: "Windows 11 Home", kernel: "26300", cpu: "AMD Ryzen 5 7600 6-Core Processor", core_count: "6", memory: "31.1 GiB" }
+2026-12-11T14:53:11.719386Z  WARN bevy_gizmos_render: bevy_render feature is enabled but RenderApp was not detected. Are you sure you loaded GizmoPlugin after RenderPlugin?
+retreat-net: listening on UDP port 50849 certificate-hash 82f4dbbb7c24949ec85c6af6bae96c1f6158795ec3fbf94147a57ce8854ccb60
+retreat-platform: linked to http://127.0.0.1:62999 (server key from RETREAT_PLATFORM_KEY)
+2026-12-11T14:53:11.883131Z  WARN bevy_render::texture: CompressedImageFormatSupport resource not found. It should either be initialized in finish() of RenderPlugin, or manually if not using the RenderPlugin or the WGPU backend.
+2026-12-11T14:53:11.884328Z  WARN bevy_gltf: CompressedImageFormatSupport resource not found. It should either be initialized in finish() of RenderPlugin, or manually if not using the RenderPlugin or the WGPU backend.
+2026-12-11T14:53:11.901529Z  WARN gilrs::gamepad: No mapping found for UUID 00000000-0000-0000-0000-000000000000
+	Default mapping will be used.
+2026-12-11T14:53:11.903854Z  INFO bevy_input::gamepad: Gamepad 594v0 connected.
+2026-12-11T14:53:11.962346Z  INFO retreat_engine::platform_link: platform: declare_item_types ok: {}
+2026-12-11T14:53:14.582440Z  WARN retreat_engine::net::server: net server: connection 1 denied by the identity check: token_used: the play token was already used
+2026-12-11T14:53:16.525144Z  INFO retreat_module_match_rewards: match_rewards: match 1: granting `arena_champion_token` to player-one
+2026-12-11T14:53:16.525955Z  WARN retreat_engine::platform::native::native_platform: platform: http://127.0.0.1:62999/api/v1/game/items/grant failed (HTTP 503: busy); sending it again with the same key
+2026-12-11T14:53:16.544579Z  WARN retreat_engine::net::server: net server: connection 2 denied by the identity check: verify-token answered without a player id: not json
+2026-12-11T14:53:17.031225Z  INFO retreat_engine::platform_link: platform: grant_item ok: {}
+2026-12-11T14:53:17.056520Z  INFO retreat_engine::platform_link: platform-status linked=true replies=[("declare_item_types", 1, 0), ("grant_item", 1, 0)]
+2026-12-11T14:53:17.073102Z  INFO retreat_engine::net::commands: net server: tick 330, 1 clients, 0 late inputs, 0 refused lines
+2026-12-11T14:53:18.557566Z  WARN retreat_engine::net::server: net server: connection 3 denied by the identity check: http_403: the platform answered HTTP 403: 
+2026-12-11T14:53:37.097260Z  INFO retreat_engine::net::commands: net server: tick 1612, 1 clients, 0 late inputs, 0 refused lines

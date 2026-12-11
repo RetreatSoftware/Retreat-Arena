@@ -1,0 +1,79 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/v1/game/item-types",
+    "authorization": "Bearer reference-test-key",
+    "contentType": "application/json",
+    "body": "{\"schema_version\":1,\"types\":[{\"name\":\"Arena Champion Token\",\"tradable\":true,\"type_key\":\"arena_champion_token\"}]}",
+    "answered": {
+      "status": 200,
+      "body": "{}"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/game/verify-token",
+    "authorization": "Bearer reference-test-key",
+    "contentType": "application/json",
+    "body": "{\"idempotency_key\":\"run-18f03ab30533dd70-3554/connection-0\",\"token\":\"token-1\"}",
+    "answered": {
+      "status": 200,
+      "body": "{\"result\":\"allow\",\"player_id\":\"player-one\"}"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/game/verify-token",
+    "authorization": "Bearer reference-test-key",
+    "contentType": "application/json",
+    "body": "{\"idempotency_key\":\"run-18f03ab30533dd70-3554/connection-1\",\"token\":\"token-2\"}",
+    "answered": {
+      "status": 401,
+      "body": "{\"error\":{\"code\":\"token_used\",\"message\":\"the play token was already used\"}}"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/game/verify-token",
+    "authorization": "Bearer reference-test-key",
+    "contentType": "application/json",
+    "body": "{\"idempotency_key\":\"run-18f03ab30533dd70-3554/connection-2\",\"token\":\"token-3\"}",
+    "answered": {
+      "status": 200,
+      "body": "not json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/game/items/grant",
+    "authorization": "Bearer reference-test-key",
+    "contentType": "application/json",
+    "body": "{\"idempotency_key\":\"run-18f03ab30533dd70-3554/match-1/arena_champion_token/player-one\",\"player_id\":\"player-one\",\"type_key\":\"arena_champion_token\"}",
+    "answered": {
+      "status": 503,
+      "body": "busy"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/game/items/grant",
+    "authorization": "Bearer reference-test-key",
+    "contentType": "application/json",
+    "body": "{\"idempotency_key\":\"run-18f03ab30533dd70-3554/match-1/arena_champion_token/player-one\",\"player_id\":\"player-one\",\"type_key\":\"arena_champion_token\"}",
+    "answered": {
+      "status": 200,
+      "body": "{}"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/game/verify-token",
+    "authorization": "Bearer reference-test-key",
+    "contentType": "application/json",
+    "body": "{\"idempotency_key\":\"run-18f03ab30533dd70-3554/connection-3\",\"token\":\"token-4\"}",
+    "answered": {
+      "status": 403,
+      "body": ""
+    }
+  }
+]

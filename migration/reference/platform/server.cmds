@@ -1,0 +1,9 @@
+wait_until 60000 assert.spawn_count 1
+match.set_clock 600
+wait 256
+match.end
+wait_until 1920 assert.platform_replies grant_item 1
+platform.status
+net.status
+wait 1280
+net.status

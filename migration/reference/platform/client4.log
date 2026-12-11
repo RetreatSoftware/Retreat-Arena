@@ -1,0 +1,8 @@
+2026-12-11T14:53:18.219248Z  INFO bevy_diagnostic::system_information_diagnostics_plugin::internal: SystemInfo { os: "Windows 11 Home", kernel: "26300", cpu: "AMD Ryzen 5 7600 6-Core Processor", core_count: "6", memory: "31.1 GiB" }
+2026-12-11T14:53:18.276588Z  WARN bevy_gizmos_render: bevy_render feature is enabled but RenderApp was not detected. Are you sure you loaded GizmoPlugin after RenderPlugin?
+2026-12-11T14:53:18.284184Z  WARN bevy_render::texture: CompressedImageFormatSupport resource not found. It should either be initialized in finish() of RenderPlugin, or manually if not using the RenderPlugin or the WGPU backend.
+2026-12-11T14:53:18.284248Z  WARN bevy_gltf: CompressedImageFormatSupport resource not found. It should either be initialized in finish() of RenderPlugin, or manually if not using the RenderPlugin or the WGPU backend.
+2026-12-11T14:53:18.303958Z  WARN gilrs::gamepad: No mapping found for UUID 00000000-0000-0000-0000-000000000000
+	Default mapping will be used.
+2026-12-11T14:53:18.304319Z  INFO bevy_input::gamepad: Gamepad 603v0 connected.
+2026-12-11T14:53:38.305550Z ERROR retreat_engine::command_script: C:/Users/ricar/Projects/Retreat/Retreat-Arena/migration/reference/platform/client.cmds:1: still failing after waiting 1280 ticks: `assert.net_joined` failed: the client has not joined the server yet

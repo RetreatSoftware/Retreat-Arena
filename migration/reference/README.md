@@ -17,3 +17,9 @@ Ryzen 5 7600, AMD Radeon RX 7600 (driver 26.11.2), Vulkan.
   `platform/denied_client.cmds`, `platform/server.cmds` (never exits without the website harness; stopped),
   `platform/short_first_match.cmds` (timed out at 900 s).
 - Not captured: the platform end-to-end check (needs the website), module combinations, browser runs.
+
+Also: `commands.txt` (every registered command id) and `platform/`: the exact requests the arena server sends to
+the website, against a local fake (`server.cmds`, `client.cmds`; clients 1-4 with `--identity-token`).
+`requests.json` holds method, path, headers, body and the canned answer (allow, 401 error body, non-JSON, 403
+empty, grant 503 then 200); `server.log` shows each decision. The key and tokens are fake. Not covered: item
+consume/list, boards and scores (the arena sends none).

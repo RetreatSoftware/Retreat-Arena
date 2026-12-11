@@ -1,0 +1,2 @@
+wait_until 1280 assert.net_joined
+wait 1500
