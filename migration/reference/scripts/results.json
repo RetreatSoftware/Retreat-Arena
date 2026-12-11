@@ -1,0 +1,215 @@
+{
+  "rustCommit": "cbcf165",
+  "command": "retreat_arena --headless [--no-render] --commands <script>",
+  "adapter": "see AdapterInfo line in any rendering script's output.log",
+  "results": [
+    {
+      "script": "scripts/package_check/player.cmds",
+      "exit": 1,
+      "seconds": 21,
+      "images": []
+    },
+    {
+      "script": "scripts/platform/denied_client.cmds",
+      "exit": 1,
+      "seconds": 8,
+      "images": []
+    },
+    {
+      "script": "scripts/platform/server.cmds",
+      "exit": 4294967295,
+      "seconds": 187,
+      "images": []
+    },
+    {
+      "script": "scripts/platform/short_first_match.cmds",
+      "exit": "ETIMEDOUT",
+      "seconds": 900,
+      "images": []
+    },
+    {
+      "script": "scripts/verify/arena_map.cmds",
+      "exit": 0,
+      "seconds": 3,
+      "images": [
+        "arena_overview.jpg",
+        "arena_platforms.jpg",
+        "arena_spawn_view.jpg",
+        "arena_top.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/colors.cmds",
+      "exit": 0,
+      "seconds": 2,
+      "images": [
+        "visuals_colors.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/combat.cmds",
+      "exit": 0,
+      "seconds": 5,
+      "images": [
+        "combat_aim.jpg",
+        "combat_hit.jpg",
+        "combat_killed.jpg",
+        "combat_own_death.jpg",
+        "combat_reloading.jpg",
+        "combat_respawned.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/inventory.cmds",
+      "exit": 0,
+      "seconds": 4,
+      "images": [
+        "inventory_dead.jpg",
+        "inventory_healed.jpg",
+        "inventory_restarted.jpg",
+        "inventory_start.jpg",
+        "inventory_wounded.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/loot.cmds",
+      "exit": 0,
+      "seconds": 8,
+      "images": [
+        "loot_death_drop.jpg",
+        "loot_drop_taken.jpg",
+        "loot_health_notice.jpg",
+        "loot_health_respawned.jpg",
+        "loot_health_taken.jpg",
+        "loot_health_visible.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/loot_launcher.cmds",
+      "exit": 0,
+      "seconds": 3,
+      "images": [
+        "loot_launcher_taken.jpg",
+        "loot_launcher_visible.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/match.cmds",
+      "exit": 0,
+      "seconds": 5,
+      "images": [
+        "match_kill_feed.jpg",
+        "match_restarted.jpg",
+        "match_result.jpg",
+        "match_result_full.jpg",
+        "match_scoreboard_full.jpg",
+        "match_scoreboard_held.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/reduced/rockets_unlimited.cmds",
+      "exit": 1,
+      "seconds": 3,
+      "images": [
+        "rockets_unlimited_shot_above.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/rockets.cmds",
+      "exit": 0,
+      "seconds": 5,
+      "images": [
+        "rockets_blast.jpg",
+        "rockets_flying.jpg",
+        "rockets_shot_above.jpg",
+        "rockets_walked_through.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/rockets_reserve.cmds",
+      "exit": 0,
+      "seconds": 14,
+      "images": [
+        "rockets_reserve_empty.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/simulation/health_match.cmds",
+      "exit": 0,
+      "seconds": 12,
+      "images": []
+    },
+    {
+      "script": "scripts/verify/simulation/loot.cmds",
+      "exit": 0,
+      "seconds": 3,
+      "images": []
+    },
+    {
+      "script": "scripts/verify/simulation/loot_launcher.cmds",
+      "exit": 0,
+      "seconds": 0,
+      "images": []
+    },
+    {
+      "script": "scripts/verify/simulation/sounds.cmds",
+      "exit": 0,
+      "seconds": 1,
+      "images": []
+    },
+    {
+      "script": "scripts/verify/simulation/sounds_inventory.cmds",
+      "exit": 0,
+      "seconds": 0,
+      "images": []
+    },
+    {
+      "script": "scripts/verify/simulation/sounds_loot.cmds",
+      "exit": 0,
+      "seconds": 0,
+      "images": []
+    },
+    {
+      "script": "scripts/verify/simulation/sounds_rockets.cmds",
+      "exit": 0,
+      "seconds": 0,
+      "images": []
+    },
+    {
+      "script": "scripts/verify/visuals.cmds",
+      "exit": 0,
+      "seconds": 4,
+      "images": [
+        "visuals_air.jpg",
+        "visuals_over_shoulder.jpg",
+        "visuals_run.jpg",
+        "visuals_turned.jpg",
+        "visuals_two_foxes.jpg",
+        "visuals_walk.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/walk.cmds",
+      "exit": 0,
+      "seconds": 6,
+      "images": [
+        "walk_dash.jpg",
+        "walk_high_platform.jpg",
+        "walk_platform.jpg",
+        "walk_spawn.jpg",
+        "walk_sprint.jpg",
+        "walk_stairs.jpg",
+        "walk_wall_camera.jpg"
+      ]
+    },
+    {
+      "script": "scripts/verify/wall.cmds",
+      "exit": 0,
+      "seconds": 3,
+      "images": [
+        "wall_backed.jpg",
+        "wall_facing_away.jpg"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+network check: player_0 at 0 0.6001 26 on every process; 15 synced values agree
+network check: server: role=server bytes_sent=746518 bytes_received=941669 corrections=0 late_inputs=55 refusals=0
+network check: client a: role=client bytes_sent=505138 bytes_received=309184 corrections=26 late_inputs=0 refusals=0
+network check: client b: role=client bytes_sent=413206 bytes_received=257846 corrections=27 late_inputs=0 refusals=0
+network check: client c: role=client bytes_sent=23109 bytes_received=33816 corrections=8 late_inputs=0 refusals=0
+network check: PASS
