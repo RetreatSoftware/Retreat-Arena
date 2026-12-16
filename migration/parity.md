@@ -43,13 +43,25 @@ The 13 client B pictures of `reference/multiprocess/network/` against the C++ ne
 kill feed, scoreboard and winner in all of them. Mean difference 1.5-3.7 natively (the respawned player may
 face another way: real time) and 6-12 in the browser (a different window shape; same content, looked at).
 
-With the `native-debug` build client B can show `Rifle 28/30` or less where Rust shows 29/30: one click fires two
-or three times, and the server counts 164-200 late inputs per match (Rust 23-30, three runs each), because an
-unoptimized frame stalls long enough for the held button to span several ticks. With `native-release` it is
-10-14 late inputs and one shot (three runs). Build speed, not behaviour; the check asserts hits and score only.
+The `native-debug` build counts 164-200 late inputs per match (Rust 23-30, three runs each; `native-release` 10-14).
+It also fired two or three shots for one `input.tap`, because the tapped button stayed down for every tick of a long
+frame; fixed in A2 (a tap is down for one tick; Rust releases it after the frame, like the old C++). A real press
+still lasts whole frames, in both builds, so Forge's Play runs `native-release`. Checked by hand on a Forge-made
+project started with `node scripts/game.mjs play`: 8 mouse presses of 80 ms fired 8 shots. A press that goes down and
+up within one frame (seen once with an instant synthetic click) fires nothing, in the C++ game.
+
+## Platform and website (task A2, 2026-12-16)
+
+The server makes the same platform calls as the Rust one (gate `cpp_platform_requests`: method, path, key, content
+type and body; only the run id differs). Kept differences:
+
+| Where | Difference | Why |
+|---|---|---|
+| Connection setup | The server also opens `GET /api/v1/game/relay` (WebSocket) with its key; the offer file is `{"server_id"}`, not port and certificate hash | WebRTC through the website's relay (plan section 6, task N6) |
+| Native client | `--connect http://...`, no `--cert-hash` | same |
+| Web downloads | `.br` and `.gz` copies | Rust wrote `.br` only and served the LAN page over HTTPS; the C++ LAN page is plain HTTP, where Chrome takes no Brotli |
 
 ## Not compared
 
-- The platform adapter and website flow (`reference/platform/`): task A2.
 - The reduced-module reference script `verify/reduced/rockets_unlimited.cmds` failed on the Rust build when
   run alone (reference README).

@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 
 export const WEBSITE_REPOSITORY = "https://github.com/RetreatSoftware/Retreat-Website.git";
-export const WEBSITE_COMMIT = "20c5c92973153dad0bf88442fe3a1a5fd95a06e3";
+export const WEBSITE_COMMIT = "d103043e436b5ce7a2c91a7c70ba9fe3a99fceda";
 
 const EXE = process.platform === "win32" ? ".exe" : "";
 

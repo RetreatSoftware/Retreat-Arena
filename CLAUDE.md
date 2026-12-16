@@ -211,9 +211,19 @@ Dungeon-Crawler C++ game copies this structure.
   one from the core: `optional_glue.cpp` is the only file that names them, and Forge regenerates it.
 - `template.json`: beside the Rust keys, `modules` (every game's modules, in order), `copy`, per optional
   module `cpp_directory`, `setup`, `setup_header`, and `scripts.cpp_prefix`.
-- **Platform adapter and website upload (task A2):** the items and recipients are `match_rewards()` in
-  `game.cpp`; launch flags come from the engine's app. A2 adds its scripts under `scripts/platform/` and its
-  gates to `scripts/verify/all.mjs`; no new library in `game/`.
+- **Platform and website (task A2, 2026-12-16).** The adapter is the engine's (`retreat_engine_site`, linked by
+  the same two variables); this game only configures what a winner gets (`match_rewards()` in `game.cpp`), so there
+  is no platform code in `game/`. Differences from "Platform" above (the Rust one): the server holds one WebSocket to
+  the website and its offer is `{"server_id"}` (engine "C++ website link"), a native client joins
+  `--connect http://127.0.0.1:<port>` (no certificate), and the build players get is `web-release` in
+  `target/web_release`, with compressed copies the website serves.
+  - **Website install ("upload"):** copy that folder to `<RETREAT_BUILDS_DIR>/arena/` and start the server with
+    `--server-offer-file <RETREAT_BUILDS_DIR>/arena/retreat-server.json`. Nothing is deployed anywhere.
+  - **Gates** (`scripts/platform/`, `--cpp` picks the C++ game in `game_build.mjs`): `cpp_platform_requests` (the
+    server's platform calls equal `migration/reference/platform/requests.json` byte for byte),
+    `cpp_platform_end_to_end` (sign up, Play, join through the relay, compressed download, three shots, win, the
+    token in the inventory and on the market, rejoin after a cut connection, reused token and revoked key refused) and
+    `cpp_platform_play_site` (`play-site.bat --cpp` started twice).
 
 **Scripts.** C++ runs the same `scripts/verify/*.cmds`. Where C++ needs other lines (a re-recorded physics
 hash, a timing difference explained in `migration/parity.md`), add `cpp_<name>.cmds` beside it (simulation:
@@ -221,6 +231,9 @@ hash, a timing difference explained in `migration/parity.md`), add `cpp_<name>.c
 `combinations` skip `cpp_*`, and Forge gives a project the variant under the plain name. The network check
 is `scripts/verify/cpp_net_arena/run.mjs [--browser]` (same `network/*.cmds`; every process's log and exit
 code are kept in `target/checks/cpp_net_arena-*/`).
+
+**Play a real press on a release build.** `scripts/game.mjs` of a generated project starts `native-release`: a
+debug build's slow frames stretch one click over two or three shots.
 
 **Commands.** `node scripts/cpp/cpp.mjs build|test <preset>`; the game is
 `game/build/<preset>/app/arena.exe` (assets copied beside it). All gates: `scripts/verify/all.mjs` (`cpp_*`).

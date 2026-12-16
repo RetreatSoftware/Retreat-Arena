@@ -14,7 +14,7 @@ import {
 } from "./play_site_plan.mjs";
 
 test("no arguments: the real match, the browser opens, builds first, port 8080", () => {
-  assert.deepEqual(parsePlaySiteArguments([]), { short: false, browser: true, build: true, port: PLAY_SITE_PORT, selfCheck: false });
+  assert.deepEqual(parsePlaySiteArguments([]), { short: false, browser: true, build: true, port: PLAY_SITE_PORT, selfCheck: false, cpp: false });
 });
 
 test("every option is read", () => {
@@ -24,6 +24,7 @@ test("every option is read", () => {
     build: false,
     port: 9090,
     selfCheck: true,
+    cpp: false,
   });
 });
 
@@ -60,4 +61,8 @@ test("a refused key is replaced, an accepted one kept, anything else is an error
   assert.equal(serverKeyProbeVerdict(401, { error: { code: "server_key_unknown" } }), "replace");
   assert.equal(serverKeyProbeVerdict(404, { error: { code: "player_unknown" } }), "keep");
   assert.throws(() => serverKeyProbeVerdict(503, { error: { code: "database_error" } }), /unexpected answer/);
+});
+
+test("--cpp plays the C++ game", () => {
+  assert.equal(parsePlaySiteArguments(["--cpp"]).cpp, true);
 });

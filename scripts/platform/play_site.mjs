@@ -20,7 +20,10 @@
 // `platform:play_site`) runs the setup twice in a temporary state folder and checks the site, the
 // offer, the link, an account surviving the restart, the kept key, and that everything stops.
 //
-//   node scripts/platform/play_site.mjs [--short] [--no-browser] [--no-build] [--port <n>] [--self-check]
+//   node scripts/platform/play_site.mjs [--cpp] [--short] [--no-browser] [--no-build] [--port <n>] [--self-check]
+//
+// --cpp plays the C++ game instead (`play-site.bat --cpp`, gate `cpp_platform_play_site`): its native-debug
+// server and its web-release build (target/web_release, compressed as players get it).
 
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -29,12 +32,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { arenaServerArguments, parsePlaySiteArguments, playSiteInstructions, playSitePaths, serverKeyProbeVerdict } from "./play_site_plan.mjs";
+import { gameBuild } from "./game_build.mjs";
 import { buildWebsite, findKey, freePort, ownerCommand, startPersistentPostgres, startSite, websiteCheckout } from "./website.mjs";
 
 const ARENA_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const EXE = join(ARENA_ROOT, "target", "debug", process.platform === "win32" ? "retreat_arena.exe" : "retreat_arena");
-const WEB_BUILD = join(ARENA_ROOT, "target", "web");
-const PROCESS_IMAGES = { site: "retreat_site", server: "retreat_arena" };
+const CPP = process.argv.includes("--cpp");
+const { exe: EXE, webBuild: WEB_BUILD } = gameBuild(ARENA_ROOT, CPP);
+// Both games' servers: the state folder is shared, so a run may leave the other one's.
+const PROCESS_IMAGES = { site: ["retreat_site"], server: ["retreat_arena", "arena"] };
 
 function sleep(ms) {
   return new Promise((wake) => setTimeout(wake, ms));
@@ -53,13 +58,13 @@ function killTree(pid) {
 }
 
 /** True when process `pid` is alive and its executable is `image` (so a reused pid is never killed). */
-function isProcessOf(pid, image) {
+function isProcessOf(pid, images) {
   if (process.platform === "win32") {
     const listed = spawnSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { encoding: "utf8", windowsHide: true });
-    return listed.stdout.toLowerCase().includes(`"${image}.exe"`);
+    return images.some((image) => listed.stdout.toLowerCase().includes(`"${image}.exe"`));
   }
   const listed = spawnSync("ps", ["-p", String(pid), "-o", "comm="], { encoding: "utf8" });
-  return listed.stdout.trim() === image;
+  return images.includes(listed.stdout.trim());
 }
 
 /** Stops a website or arena server a killed earlier run left behind (recorded in processes.json). */
@@ -104,6 +109,8 @@ async function startArenaServer(paths, options, siteUrl, key) {
   const logFile = join(paths.logs, "arena-server.log");
   writeFileSync(logFile, "");
   let output = "";
+  // The copied web build brings a placeholder offer; only the running server's offer may be there.
+  if (CPP) rmSync(paths.offer, { force: true });
   const server = spawn(EXE, arenaServerArguments(paths, options), {
     cwd: ARENA_ROOT,
     env: { ...process.env, BEVY_ASSET_ROOT: ARENA_ROOT, RETREAT_PLATFORM_URL: siteUrl, RETREAT_PLATFORM_KEY: key },
@@ -117,7 +124,8 @@ async function startArenaServer(paths, options, siteUrl, key) {
     });
   }
   const deadline = Date.now() + 120_000;
-  while (!output.includes("server offer written")) {
+  // The C++ server writes its offer once the website registered it.
+  while (!(CPP ? existsSync(paths.offer) : output.includes("server offer written"))) {
     if (server.exitCode !== null) throw new Error(`play_site: the arena server exited (${server.exitCode}); log ${logFile}`);
     if (Date.now() > deadline) throw new Error(`play_site: the arena server wrote no offer within 120 s; log ${logFile}`);
     await sleep(250);
@@ -228,7 +236,8 @@ async function selfCheck(options) {
     try {
       expect(first.databaseCreated && first.keyCreated, "the first start made the database and the server key");
       const offer = await (await fetch(`${first.url}/builds/arena/retreat-server.json`)).json();
-      expect(Number.isInteger(offer.web_transport_port) && /^[0-9a-f]{64}$/.test(offer.certificate_hash), "the site serves the arena server's offer");
+      const offered = CPP ? /^[0-9a-f]{32}$/.test(offer.server_id) : Number.isInteger(offer.web_transport_port) && /^[0-9a-f]{64}$/.test(offer.certificate_hash);
+      expect(offered, "the site serves the arena server's offer");
       expect((await fetch(`${first.url}/builds/arena/index.html`)).ok, "the site serves the arena web build");
       expect((await (await fetch(`${first.url}/games/arena`)).text()).includes("Arena"), "the arena game page answers");
       const command = await siteSession(first.url);
@@ -297,8 +306,7 @@ try {
 }
 try {
   if (options.build) {
-    run("cargo", ["build"], "building the game (cargo build)");
-    run("node", ["scripts/web/build.mjs"], "building the web build (node scripts/web/build.mjs)");
+    for (const [command, args, what] of gameBuild(ARENA_ROOT, CPP).buildSteps) run(command, args, what);
   }
   for (const needed of [EXE, join(WEB_BUILD, "index.html")]) {
     if (!existsSync(needed)) throw new Error(`play_site: ${needed} is missing; run without --no-build`);

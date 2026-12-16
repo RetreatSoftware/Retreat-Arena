@@ -9,7 +9,8 @@ export const PLAY_SITE_PORT = 8080;
 /** With `--short`, the first match ends this many seconds after the first player appears. */
 export const SHORT_MATCH_SECONDS = 30;
 
-export const PLAY_SITE_USAGE = `play-site.bat [--short] [--no-browser] [--no-build] [--port <n>]
+export const PLAY_SITE_USAGE = `play-site.bat [--cpp] [--short] [--no-browser] [--no-build] [--port <n>]
+  --cpp         play the C++ game (game/) instead of the Rust one
   --short       the first match ends ${SHORT_MATCH_SECONDS} s after the first player appears (default: the real 180 s match)
   --no-browser  do not open the browser
   --no-build    do not run cargo build and the web build first
@@ -18,10 +19,11 @@ export const PLAY_SITE_USAGE = `play-site.bat [--short] [--no-browser] [--no-bui
 
 /** Parses the launcher's arguments; throws with the usage on anything unknown. */
 export function parsePlaySiteArguments(argv) {
-  const options = { short: false, browser: true, build: true, port: PLAY_SITE_PORT, selfCheck: false };
+  const options = { short: false, browser: true, build: true, port: PLAY_SITE_PORT, selfCheck: false, cpp: false };
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index];
     if (argument === "--short") options.short = true;
+    else if (argument === "--cpp") options.cpp = true;
     else if (argument === "--no-browser") options.browser = false;
     else if (argument === "--no-build") options.build = false;
     else if (argument === "--self-check") options.selfCheck = true;
@@ -68,7 +70,7 @@ export function playSiteInstructions({ url, short, paths }) {
     : "A match lasts 3 minutes (the clock is at the top); start with --short for a 30 s first match.";
   return [
     "",
-    `play_site: the website is at ${url}/ (open it in Chrome or Edge: the game needs WebTransport).`,
+    `play_site: the website is at ${url}/ (open it in Chrome or Edge).`,
     "  1. Sign up (any email and a password of 10+ characters; nothing is sent anywhere).",
     "  2. Games > Arena > Play. Click the game to take the mouse (Escape gives it back).",
     `  3. Win the match: the best score when the clock ends wins; alone, you win. ${matchLine}`,

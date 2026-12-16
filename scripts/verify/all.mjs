@@ -15,15 +15,17 @@
 // Timing gates run last, one at a time, only when a changed file can affect what they prove (the
 // root CLAUDE.md; `whenChanged` below is the one mapping): the network check (native and browser
 // client), the website end-to-end check (scripts/platform/end_to_end.mjs, website build step 8), the
-// setup of the hand-test launcher play-site.bat (play_site.mjs --self-check) and
+// setup of the hand-test launcher play-site.bat (play_site.mjs --self-check), their C++ versions
+// (`cpp_platform_*`, which also compares the server's platform requests with the Rust reference) and
 // the module selections (scripts/combinations/check.mjs, about 15 minutes; not a timing check, but it
 // builds six copies of the game and is needed only when src/, template.json, Cargo.toml or a script
 // changed, Arena CLAUDE.md).
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { CPP_WEB_RELEASE_DIR, cppWebPageArguments, engineFolder } from "../platform/game_build.mjs";
 import { CPP_PICTURE_SCRIPTS, CPP_SIMULATION_FOLDERS, CPP_SIMULATION_MATH, CPP_SIMULATION_SCRIPTS } from "./cpp_lists.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
@@ -43,15 +45,7 @@ function checksFolder() {
 const load = (file) => import(pathToFileURL(join(checksFolder(), file)).href);
 const { cppGates } = await load("cpp_gates.mjs");
 
-/** The engine checkout the C++ build compiles (`game/retreat_deps.cmake`): its web scripts. */
-function engineFolder() {
-  if (process.env.RETREAT_ENGINE_DIR) return resolve(process.env.RETREAT_ENGINE_DIR);
-  const commit = readFileSync(join(ARENA_ROOT, "game", "engine.pin"), "utf8").match(/^commit\s+([0-9a-f]{40})/m)?.[1];
-  if (!commit) throw new Error("game/engine.pin has no `commit <40 hex>` line");
-  return join(process.env.RETREAT_ENGINE_CACHE ?? "C:/retreat-tools/engine", commit.slice(0, 12));
-}
-
-const ENGINE = engineFolder().replaceAll("\\", "/");
+const ENGINE = engineFolder(ARENA_ROOT).replaceAll("\\", "/");
 /** The C++ game, in its build folder (the assets are beside it). */
 const CPP_APP = "game/build/native-debug/app/arena.exe";
 
@@ -81,6 +75,16 @@ const cppNetworkGate = (client) => ({
   whenChanged: { paths: ["game/**", "assets/**", "scripts/verify/network/**", "scripts/verify/cpp_net_arena/**"], except: [] },
 });
 
+/** The arena server, the website and a browser in real time: the C++ game played through the website (A2). */
+const cppPlatformGate = (name, args, extra = {}) => ({
+  name: `cpp_platform_${name}`,
+  pool: "timing",
+  needs: ["cpp_native", "cpp_web_release_page"],
+  run: ["node", ...args],
+  whenChanged: { paths: ["game/**", "assets/**", "scripts/platform/**", "play-site.bat"], except: [] },
+  ...extra,
+});
+
 export const CPP_GATES = [
   ...cppGates({ simulationMath: CPP_SIMULATION_MATH, simulationFolders: CPP_SIMULATION_FOLDERS }),
   ...CPP_PICTURE_SCRIPTS.map(cppScript("verify", [], "native")),
@@ -89,6 +93,12 @@ export const CPP_GATES = [
   ...CPP_PICTURE_SCRIPTS.flatMap((picture) => [cppBrowserCheck(picture, "webgpu"), cppBrowserCheck(picture, "webgl2")]),
   cppNetworkGate("native"),
   cppNetworkGate("browser"),
+  // The page as players get it (size-optimized, with its compressed copies), for the website gates.
+  { name: "cpp_web_release_page", pool: "tool", minRisk: "high", needs: ["cpp_release_web"], run: ["node", `${ENGINE}/scripts/web/build_web.mjs`, ...cppWebPageArguments("web-release", CPP_WEB_RELEASE_DIR), "--no-scripts"] },
+  // The exact platform API calls of the arena server, against migration/reference/platform/requests.json.
+  cppPlatformGate("requests", ["scripts/platform/cpp_requests.mjs"], { needs: ["cpp_native"], timeoutSeconds: 600 }),
+  cppPlatformGate("end_to_end", ["scripts/platform/end_to_end.mjs", "--cpp", "--timeout", "1500"], { timeoutSeconds: 1800 }),
+  cppPlatformGate("play_site", ["scripts/platform/play_site.mjs", "--cpp", "--self-check", "--no-build"], { timeoutSeconds: 900 }),
 ];
 
 const EXE = resolve(ARENA_ROOT, "target", "debug", process.platform === "win32" ? "retreat_arena.exe" : "retreat_arena");
