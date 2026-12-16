@@ -52,7 +52,8 @@ function scripts() {
   const base = join(root, template.scripts.directory);
   return readdirSync(base, { recursive: true })
     .map((path) => path.replaceAll("\\", "/"))
-    .filter((path) => path.endsWith(".cmds"))
+    // `cpp_*` files and folders are the C++ game's (`scripts/verify/cpp_lists.mjs`); this Rust game never runs them.
+    .filter((path) => path.endsWith(".cmds") && !path.split("/").some((part) => part.startsWith("cpp_")))
     .sort()
     .map((path) => {
       const lines = readFileSync(join(base, path), "utf8").split(/\r?\n/);

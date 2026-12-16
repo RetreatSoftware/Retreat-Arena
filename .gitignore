@@ -6,3 +6,7 @@ CLAUDE.local.md
 
 # Local engine and module checkouts (scripts/dev/local_deps.mjs of the engine); never committed.
 /.cargo/config.toml
+
+# C++ build folders (game/) and local preset overrides.
+/game/build/
+/game/CMakeUserPresets.json

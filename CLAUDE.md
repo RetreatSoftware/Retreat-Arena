@@ -53,7 +53,7 @@ before `loot` before `projectile_launcher`).
   **Arena preset check** (decided 2026-11-26): `arena_preset_full_match` (a whole 180 s match over a
   lossy link, deterministic) together with the real-process network check is what proves the arena
   module set playable. Each optional module adds its part to that match and its own tests in
-  `src/modules/<id>/tests.rs` (`ModuleTest`).
+  `src/modules/<id>/tests.rs` (`ModuleTest`). In C++ the match is the test `ArenaPreset.FullMatch`.
 - **What a script needs** is its first line: `# needs: <optional module ids>` or `# needs: nothing`,
   plus `# without: <ids>` for a script that only holds when a module is absent (those live in
   `scripts/verify/reduced/`, which CI's loops skip). A core script asserts nothing an optional module
@@ -108,7 +108,7 @@ before `loot` before `projectile_launcher`).
 - Per change: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`,
   `cargo check --target wasm32-unknown-unknown`, the verify scripts.
 - **One check runner (decided 2026-12-09, website build step 8):** `scripts/verify/all.mjs` is THE gate
-  list (the engine's shared runner, loaded from the engine checkout `Cargo.lock` pins, like
+  list (the engine's shared runner, loaded from the engine checkout beside this repository or `RETREAT_CHECKS_DIR`, like
   Dungeon-Crawler): `node scripts/verify/all.mjs --fast [--verify <stem>]` while working, the full check
   through the check queue (`node ../Retreat-Engine-3D/scripts/checks/queue_submit.mjs --risk <low|medium|high> --wait`; level: root `CLAUDE.md`, "When to run which checks"). Gates:
   fmt, sounds `--check`, build, test, clippy, wasm32 (`--fast` only; a full run has the web build), web
@@ -192,3 +192,36 @@ shows health, ammo, clock, kill feed, scoreboard and winner; weapons, hits, deat
 match are heard. Players carry reserve ammunition and health kits (inventory and loot plan, steps L1 to L3: map pickups, launcher found on the map, death drops, pickup sounds and notices;
 `../INVENTORY_LOOT_PLAN.md`). The server needs `--headless --no-render`. Not tried by hand or ear, or from a
 second device.
+
+## C++ game (`game/`, migration task A1, 2026-12-15)
+
+The Rust game above stays frozen beside it until cutover. Root `../CLAUDE.md` "C++ rules" apply. The
+Dungeon-Crawler C++ game copies this structure.
+
+**Layout** (the shape Forge's generator gives a project, `../Retreat-Forge/CLAUDE.md` "C++ generator"):
+
+- `game/{coresdk,engine,modules}.pin`: the three checkouts. CoreSDK must be the one the engine and Modules pin.
+- `game/{CMakeLists.txt,CMakePresets.json,retreat_deps.cmake,vcpkg.json,app/}`, `game/retreat_game_modules/`,
+  `.clang-format`, `.clang-tidy`, `scripts/cpp/cpp.mjs`: copied from a Forge-generated project; change the
+  template in Forge, not these by hand. `retreat_game_modules` lists and installs the modules in order.
+- `game/retreat_game_rules/`: everything that is this game's. `src/game.cpp` (`configure_game`: module
+  configs, map, camera, sky, lights, solo player), `src/optional_glue.cpp`, `tests/` (one test executable,
+  with the full-match preset check in `net_play*`). Numbers live where `src/arena_game.rs` has them.
+- `game/retreat_game_rules/optional/<id>/`: one optional module's config, pickups and tests. Never include
+  one from the core: `optional_glue.cpp` is the only file that names them, and Forge regenerates it.
+- `template.json`: beside the Rust keys, `modules` (every game's modules, in order), `copy`, per optional
+  module `cpp_directory`, `setup`, `setup_header`, and `scripts.cpp_prefix`.
+- **Platform adapter and website upload (task A2):** the items and recipients are `match_rewards()` in
+  `game.cpp`; launch flags come from the engine's app. A2 adds its scripts under `scripts/platform/` and its
+  gates to `scripts/verify/all.mjs`; no new library in `game/`.
+
+**Scripts.** C++ runs the same `scripts/verify/*.cmds`. Where C++ needs other lines (a re-recorded physics
+hash, a timing difference explained in `migration/parity.md`), add `cpp_<name>.cmds` beside it (simulation:
+`cpp_simulation/<name>.cmds`); `scripts/verify/cpp_lists.mjs` picks it up, the Rust gates and
+`combinations` skip `cpp_*`, and Forge gives a project the variant under the plain name. The network check
+is `scripts/verify/cpp_net_arena/run.mjs [--browser]` (same `network/*.cmds`; every process's log and exit
+code are kept in `target/checks/cpp_net_arena-*/`).
+
+**Commands.** `node scripts/cpp/cpp.mjs build|test <preset>`; the game is
+`game/build/<preset>/app/arena.exe` (assets copied beside it). All gates: `scripts/verify/all.mjs` (`cpp_*`).
+C++ snapshots: `target/snapshots/cpp/`.

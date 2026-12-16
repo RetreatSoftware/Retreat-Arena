@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Every check of Retreat-Arena, in parallel lanes: THE gate list of this repository (the one place;
 // CLAUDE.md points here instead of repeating it). The runner is the engine's
-// `scripts/checks/run_checks.mjs`, loaded from the engine checkout Cargo.lock pins
-// (`scripts/web/engine_checkout.mjs`), as Dungeon-Crawler does; its header lists every option.
+// `scripts/checks/run_checks.mjs`, from `RETREAT_CHECKS_DIR` (the check queue sets it) or the engine
+// checkout beside this repository; its header lists every option.
 //
 //   node scripts/verify/all.mjs                    the full check (the check queue runs it)
 //   node scripts/verify/all.mjs --fast [--verify walk] [-- <cargo test args>]   while working
 //   node scripts/verify/all.mjs --list             the plan
 //
-// To try an engine runner before Cargo.lock pins it, set RETREAT_ENGINE_SCRIPTS to that engine
-// checkout's `scripts` folder.
+// The C++ gates (`game/`, names starting `cpp_`) use `scripts/cpp/cpp.mjs`; their lists are in
+// `cpp_lists.mjs`. The other gates are those of the frozen Rust game and are skipped when no Rust input
+// changed.
 //
 // Timing gates run last, one at a time, only when a changed file can affect what they prove (the
 // root CLAUDE.md; `whenChanged` below is the one mapping): the network check (native and browser
@@ -19,10 +20,76 @@
 // builds six copies of the game and is needed only when src/, template.json, Cargo.toml or a script
 // changed, Arena CLAUDE.md).
 
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { ARENA_ROOT, engineCheckout } from "../web/engine_checkout.mjs";
+import { CPP_PICTURE_SCRIPTS, CPP_SIMULATION_FOLDERS, CPP_SIMULATION_MATH, CPP_SIMULATION_SCRIPTS } from "./cpp_lists.mjs";
+
+const SELF = fileURLToPath(import.meta.url);
+const ARENA_ROOT = resolve(SELF, "..", "..", "..");
+
+/** The shared runner's folder: `RETREAT_CHECKS_DIR`, else the engine checkout beside this repository or a parent. */
+function checksFolder() {
+  const set = process.env.RETREAT_CHECKS_DIR;
+  if (set && existsSync(join(set, "run_checks.mjs"))) return set;
+  for (let folder = ARENA_ROOT; folder !== dirname(folder); folder = dirname(folder)) {
+    const found = join(folder, "Retreat-Engine-3D", "scripts", "checks");
+    if (existsSync(join(found, "run_checks.mjs"))) return found;
+  }
+  throw new Error(`no check runner: clone Retreat-Engine-3D beside ${ARENA_ROOT} or set RETREAT_CHECKS_DIR to its scripts/checks`);
+}
+
+const load = (file) => import(pathToFileURL(join(checksFolder(), file)).href);
+const { cppGates } = await load("cpp_gates.mjs");
+
+/** The engine checkout the C++ build compiles (`game/retreat_deps.cmake`): its web scripts. */
+function engineFolder() {
+  if (process.env.RETREAT_ENGINE_DIR) return resolve(process.env.RETREAT_ENGINE_DIR);
+  const commit = readFileSync(join(ARENA_ROOT, "game", "engine.pin"), "utf8").match(/^commit\s+([0-9a-f]{40})/m)?.[1];
+  if (!commit) throw new Error("game/engine.pin has no `commit <40 hex>` line");
+  return join(process.env.RETREAT_ENGINE_CACHE ?? "C:/retreat-tools/engine", commit.slice(0, 12));
+}
+
+const ENGINE = engineFolder().replaceAll("\\", "/");
+/** The C++ game, in its build folder (the assets are beside it). */
+const CPP_APP = "game/build/native-debug/app/arena.exe";
+
+const cppScript = (kind, extra, pool) => ({ stem, script }) => ({
+  name: `cpp_${kind}:${stem}`,
+  pool,
+  needs: ["cpp_native"],
+  run: [CPP_APP, "--headless", ...extra, "--commands", script],
+});
+
+/** One picture script in the C++ web build, on one graphics backend. */
+const cppBrowserPictures = (stem, backend) => `target/snapshots/web_cpp_${stem}_${backend}`;
+const CPP_BROWSER_PICTURES = CPP_PICTURE_SCRIPTS.flatMap(({ stem }) => ["webgpu", "webgl2"].map((backend) => cppBrowserPictures(stem, backend)));
+const cppBrowserCheck = ({ stem, script }, backend) => ({
+  name: `cpp_browser:${stem}:${backend}`,
+  pool: "browser",
+  needs: ["cpp_web_page"],
+  run: ["node", `${ENGINE}/scripts/web/run_in_browser.mjs`, script, "--web-dir", "target/web_cpp", "--snapshot-dir", cppBrowserPictures(stem, backend), "--timeout", "900", "--query", `gpu=${backend}`],
+});
+
+/** A server, a moving client and a watching client in real time; `client` is where the watching one runs. */
+const cppNetworkGate = (client) => ({
+  name: `cpp_net_arena:${client}`,
+  pool: "timing",
+  needs: ["cpp_native", "cpp_web_page"],
+  run: ["node", "scripts/verify/cpp_net_arena/run.mjs", ...(client === "browser" ? ["--browser"] : [])],
+  whenChanged: { paths: ["game/**", "assets/**", "scripts/verify/network/**", "scripts/verify/cpp_net_arena/**"], except: [] },
+});
+
+export const CPP_GATES = [
+  ...cppGates({ simulationMath: CPP_SIMULATION_MATH, simulationFolders: CPP_SIMULATION_FOLDERS }),
+  ...CPP_PICTURE_SCRIPTS.map(cppScript("verify", [], "native")),
+  ...CPP_SIMULATION_SCRIPTS.map(cppScript("simulation", ["--no-render"], "native")),
+  { name: "cpp_web_page", pool: "tool", minRisk: "high", needs: ["cpp_web"], run: ["node", `${ENGINE}/scripts/web/build_web.mjs`, "--cpp", "web-dev", "--app", "arena", "--title", "Arena", "--build-dir", "game/build/web-dev/app", "--assets", "assets", "--no-build"] },
+  ...CPP_PICTURE_SCRIPTS.flatMap((picture) => [cppBrowserCheck(picture, "webgpu"), cppBrowserCheck(picture, "webgl2")]),
+  cppNetworkGate("native"),
+  cppNetworkGate("browser"),
+];
 
 const EXE = resolve(ARENA_ROOT, "target", "debug", process.platform === "win32" ? "retreat_arena.exe" : "retreat_arena");
 const ASSET_ENV = { BEVY_ASSET_ROOT: ARENA_ROOT };
@@ -42,7 +109,7 @@ export const ARENA_GATES = [
   { name: "wasm32", pool: "cargo", mode: "both", coveredBy: "web_build", uses: ["target-wasm32-debug"], run: ["cargo", "check", "--target", "wasm32-unknown-unknown"] },
   { name: "web_build", pool: "cargo", uses: ["target-wasm32-web-dev"], run: ["node", "scripts/web/build.mjs"] },
   {
-    each: { dir: "scripts/verify", suffix: ".cmds" },
+    each: { dir: "scripts/verify", suffix: ".cmds", exclude: ["cpp_*.cmds"] },
     name: "verify:{stem}",
     pool: "native",
     needs: ["build"],
@@ -60,7 +127,7 @@ export const ARENA_GATES = [
   },
   // Every picture script in the browser build too (local gate since 2026-11-27; on the GPU it is fast).
   {
-    each: { dir: "scripts/verify", suffix: ".cmds" },
+    each: { dir: "scripts/verify", suffix: ".cmds", exclude: ["cpp_*.cmds"] },
     name: "browser:{stem}",
     pool: "browser",
     needs: ["web_build"],
@@ -108,24 +175,18 @@ export const ARENA_GATES = [
   },
 ];
 
-/** The engine's scripts folder: the pinned checkout's, or RETREAT_ENGINE_SCRIPTS to try another. */
-function engineScripts() {
-  const override = process.env.RETREAT_ENGINE_SCRIPTS;
-  if (override) {
-    console.log(`arena checks: using the engine runner in ${override} (RETREAT_ENGINE_SCRIPTS), not the pinned one`);
-    return override;
-  }
-  return join(engineCheckout(), "scripts");
-}
+/** The frozen Rust game's gates that only a Rust input can change the result of (`rust_inputs.mjs`). */
+export const RUST_GATES = ["fmt", "build", "test", "clippy", "wasm32", "web_build", "verify:", "simulation:", "browser:", "net:", "platform:end_to_end", "platform:play_site", "combinations"];
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { runChecks } = await import(pathToFileURL(join(engineScripts(), "checks", "run_checks.mjs")).href);
+if (process.argv[1] && resolve(process.argv[1]) === SELF) {
+  const { runChecks } = await load("run_checks.mjs");
   const code = await runChecks({
     root: ARENA_ROOT,
-    entries: ARENA_GATES,
+    entries: [...ARENA_GATES, ...CPP_GATES],
+    frozenRust: RUST_GATES,
     argv: process.argv.slice(2),
     title: "arena checks",
-    pictureFolders: ["target/snapshots", "target/snapshots/web", "target/snapshots/platform", "target/combinations"],
+    pictureFolders: ["target/snapshots", "target/snapshots/web", "target/snapshots/platform", "target/combinations", "target/snapshots/cpp", ...CPP_BROWSER_PICTURES],
   });
   process.exit(code);
 }

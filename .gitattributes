@@ -1,0 +1,6 @@
+# LF in every working tree (Retreat C++ rules, task Q3): a CRLF checkout makes clang-format disagree. Later lines
+# override (`-text`: bytes as stored).
+* text=auto eol=lf
+# cmd.exe misreads batch files with Unix line endings.
+*.bat text eol=crlf
+*.cmd text eol=crlf

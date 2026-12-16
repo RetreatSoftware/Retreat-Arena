@@ -1,5 +1,10 @@
 {
   "template": "arena",
+  "modules": [
+    "arena", "player_spawn", "character_movement", "third_person_camera", "character_visuals",
+    "health", "match", "match_rewards", "rifle", "combat_hud"
+  ],
+  "copy": ["game/retreat_game_rules", "assets", "scripts/verify"],
   "options": [
     {
       "id": "rockets",
@@ -22,9 +27,9 @@
     }
   ],
   "optional_modules": [
-    { "id": "inventory", "crate": "retreat_module_inventory", "directory": "src/modules/inventory", "requires": [] },
-    { "id": "loot", "crate": "retreat_module_loot", "directory": "src/modules/loot", "requires": ["inventory"] },
-    { "id": "projectile_launcher", "crate": "retreat_module_projectile_launcher", "directory": "src/modules/projectile_launcher", "requires": [] }
+    { "id": "inventory", "crate": "retreat_module_inventory", "directory": "src/modules/inventory", "cpp_directory": "game/retreat_game_rules/optional/inventory", "setup": "setup_inventory", "setup_header": "optional/inventory/setup.hpp", "requires": [] },
+    { "id": "loot", "crate": "retreat_module_loot", "directory": "src/modules/loot", "cpp_directory": "game/retreat_game_rules/optional/loot", "setup": "setup_loot", "setup_header": "optional/loot/setup.hpp", "requires": ["inventory"] },
+    { "id": "projectile_launcher", "crate": "retreat_module_projectile_launcher", "directory": "src/modules/projectile_launcher", "cpp_directory": "game/retreat_game_rules/optional/projectile_launcher", "setup": "setup_projectile_launcher", "setup_header": "optional/projectile_launcher/setup.hpp", "requires": [] }
   ],
   "leave_out_a_module": {
     "delete": "its directory",
@@ -36,6 +41,7 @@
   "scripts": {
     "directory": "scripts/verify",
     "needs_header": "# needs: ",
-    "without_header": "# without: "
+    "without_header": "# without: ",
+    "cpp_prefix": "cpp_"
   }
 }
