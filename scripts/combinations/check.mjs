@@ -9,8 +9,9 @@
 //   node scripts/combinations/check.mjs <name> --tests-only   format, lint and tests only (CI)
 //
 // Copies are made in the system's temporary directory (or --work <folder>) and share this
-// repository's target/. Snapshots of a combination: target/combinations/<name>/. Afterwards
-// target/debug/ holds the last combination's game: `cargo build` before running the game from here.
+// repository's target/. Snapshots of a combination: target/combinations/<name>/. The copies replace
+// target/debug/'s game, so a full run builds this repository's game again at the end: later gates of
+// the same check (the website end-to-end) start it from there.
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -158,4 +159,5 @@ for (const { name, modules } of known.filter((c) => !wanted.length || wanted.inc
   run(folder, "cargo clean of the copy", "cargo", ["clean", "-p", "retreat_arena"]);
   rmSync(folder, { recursive: true });
 }
+if (!listOnly && !testsOnly) run(root, "cargo build of this repository's game again", "cargo", ["build"]);
 console.log(listOnly ? "combinations: listed" : "combinations: PASS");
