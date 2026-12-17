@@ -56,23 +56,22 @@ before `loot` before `projectile_launcher`).
   `src/modules/<id>/tests.rs` (`ModuleTest`). In C++ the match is the test `ArenaPreset.FullMatch`.
 - **What a script needs** is its first line: `# needs: <optional module ids>` or `# needs: nothing`,
   plus `# without: <ids>` for a script that only holds when a module is absent (those live in
-  `scripts/verify/reduced/`, which CI's loops skip). A core script asserts nothing an optional module
+  `scripts/verify/reduced/`). A core script asserts nothing an optional module
   changes (e.g. no reserve `+n` in the ammunition readout). The network scripts and `walk.cmds` (state
   hash) need all three.
 - `node scripts/combinations/check.mjs [<name>...] [--list]`: makes each of the 6 selections from
   `template.json` in a temporary folder and runs fmt, clippy, tests (full match included), the
   WebAssembly check and its scripts; snapshots in `target/combinations/<name>/`. Run it, and open the
   pictures, when a change touches `src/`, `template.json`, `Cargo.toml` or a script (about 15
-  minutes). CI checks the full selection, and format, lint and tests (full match
-  included) of the smallest (`--tests-only`). Retreat-Forge checks what its builder makes of every
+  minutes). Retreat-Forge checks what its builder makes of every
   selection (`scripts/check_selections.mjs` there). It rebuilds `target/debug/` for its copies: run
   `cargo build` before starting the game again.
-- `scripts/sounds/generate.mjs` makes `assets/sounds/*.wav`; CI runs it with `--check`.
+- `scripts/sounds/generate.mjs` makes `assets/sounds/*.wav` (`--check` compares them).
 - `scripts/verify/*.cmds`: one script per check that writes pictures. Run from the repository root and
   open every PNG in `target/snapshots/`:
   `cargo run -- --headless --commands scripts/verify/arena_map.cmds`
 - `scripts/verify/network/`: `node scripts/verify/network/run.mjs [--browser | --served-page] [--software-renderer]`
-  after `cargo build` (and `node scripts/web/build.mjs` for the browser; CI uses `--served-page`). Client A moves, client B
+  after `cargo build` (and `node scripts/web/build.mjs` for the browser). Client A moves, client B
   renders, watches, hits A with a rocket, kills it with a rifle shot and sees the respawn. Then client C joins the running match and everyone sees the result and the restart. Scripts set the match clock with `match.set_clock`. B turns its view when it is ready and A waits
   for that; the server puts B's character beside A's path and, once B aims (the yaw is the signal),
   puts A on the spot B aims at; B's script holds that spot (`assert.movement_near`).
@@ -96,7 +95,7 @@ before `loot` before `projectile_launcher`).
   `wasm32-unknown-unknown/web-release`, `release`, `web-release`): delete those folders after packaging
   when `target/` passes 10 GB.
 - `scripts/web/`: `build.mjs` (browser build into `target/web/` by the engine's `build_web.mjs`)
-  and `run_in_browser.mjs <script>`. CI builds the browser game and runs only the network check in it.
+  and `run_in_browser.mjs <script>`.
 - **Browser picture scripts run locally, not in CI** (decided with the user 2026-11-27: the step took
   25-33 minutes a run). When a change touches browser-specific behavior (engine bump affecting
   rendering or web, `scripts/web/`, new asset loading), run
@@ -105,17 +104,11 @@ before `loot` before `projectile_launcher`).
   whenever the engine or movement changes. Do not wait on CI after pushing: check it once later.
 - `scripts/verify/simulation/*.cmds`: checks with nothing to see (rules and timers). Run with
   `--headless --no-render`: a software renderer would take minutes per script.
-- Per change: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`,
-  `cargo check --target wasm32-unknown-unknown`, the verify scripts.
-- **One check runner (decided 2026-12-09, website build step 8):** `scripts/verify/all.mjs` is THE gate
-  list (the engine's shared runner, loaded from the engine checkout beside this repository or `RETREAT_CHECKS_DIR`, like
-  Dungeon-Crawler): `node scripts/verify/all.mjs --fast [--verify <stem>]` while working, the full check
-  through the check queue (`node ../Retreat-Engine-3D/scripts/checks/queue_submit.mjs --risk <low|medium|high> --wait`; level: root `CLAUDE.md`, "When to run which checks"). Gates:
-  fmt, sounds `--check`, build, test, clippy, wasm32 (`--fast` only; a full run has the web build), web
-  build, every `scripts/verify/*.cmds` natively and in the browser, `simulation/*.cmds` with
-  `--no-render`; timing gates by what changed (`whenChanged` in `all.mjs`): the network check native and
-  `--browser`, `platform:end_to_end`, and `combinations` (not a timing check, but 15 minutes and needed
-  only for `src/`, `template.json`, `Cargo.toml` or script changes).
+- **Checks are the automated tests only** (the user's rule, 2026-12-17; root `CLAUDE.md`, "When to run which checks"):
+  `node scripts/verify/all.mjs --fast` while working, then commit and
+  `node ../Retreat-Engine-3D/scripts/checks/queue_submit.mjs --wait`. `scripts/verify/all.mjs` is THE gate list; its other
+  gates (sounds, verify scripts, browser, network, platform, combinations) are tools run by name (`--only <gate>`). CI runs
+  the same tests. Every "run it" above is for seeing or debugging a change, never a required step.
 
 ## Game numbers (decided 2026-11-25; set in `src/arena_game.rs`, those of an optional module in `src/modules/<id>/`)
 
