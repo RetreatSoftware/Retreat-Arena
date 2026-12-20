@@ -44,7 +44,7 @@ The rule "with rockets and no `loot`, players start with the launcher" is `Setup
 - **Arena preset check** (decided 2026-11-26): `ArenaPreset.FullMatch` (a whole 180 s match over a lossy link, deterministic) together with the
   real-process network check proves the arena module set playable. Each optional module adds its part to that match and its own tests.
 - **What a script needs** is its first line: `# needs: <optional module ids>` or `# needs: nothing`, plus `# without: <ids>` for a script that only
-  holds when a module is absent. A core script asserts nothing an optional module changes (e.g. no reserve `+n` in the ammunition readout).
+  holds when a module is absent (those live in `scripts/verify/reduced/`; the network scripts and `walk.cmds` (state hash) need all three optional modules). A core script asserts nothing an optional module changes (e.g. no reserve `+n` in the ammunition readout).
 - `scripts/verify/`: `all.mjs` (THE gate list), `cpp_lists.mjs`, the picture scripts `*.cmds` (tools; where C++ needs other lines, `cpp_<name>.cmds`
   replaces it, `cpp_simulation/<name>.cmds` for a simulation script; `parity.md` says why), `simulation/*.cmds` (nothing to see: run with
   `--headless --no-render`), `network/*.cmds` (the network check's client and server scripts), `cpp_net_arena/run.mjs [--browser]` (the network check: a
@@ -174,3 +174,5 @@ is enough. Every wait is a bounded `run_until` on the state. What no longer has 
   network test of it remains.
 - **Second client**: most tests have only player 0; the two-client tests are `a_shot_clearly_above_a_fox_misses`.
 - `scripts/platform/play_site_plan.test.mjs` is a `node --test` file, measured separately.
+
+- **The six module selections are no longer checked by a script here** (`scripts/combinations/check.mjs` was deleted at the cutover; Forge has no C++ selection checker yet). `ArenaPreset.FullMatch` and the gates cover the full selection only: a selection checker is a new task.

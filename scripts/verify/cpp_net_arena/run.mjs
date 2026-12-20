@@ -1,4 +1,4 @@
-// The arena's network check for the C++ game: `../network/run.mjs` (the Rust game's) ported, same client and server
+// The arena's network check for the C++ game: the Rust game's network check ported, same client and server
 // scripts and same checks, over the C++ transport (WebRTC, the page and its signaling served by the server).
 //
 //   node scripts/verify/cpp_net_arena/run.mjs [--browser]   (client B in headless Chrome, on the page the server serves)
