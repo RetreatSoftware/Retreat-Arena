@@ -27,17 +27,10 @@
     }
   ],
   "optional_modules": [
-    { "id": "inventory", "crate": "retreat_module_inventory", "directory": "src/modules/inventory", "cpp_directory": "game/retreat_game_rules/optional/inventory", "setup": "setup_inventory", "setup_header": "optional/inventory/setup.hpp", "requires": [] },
-    { "id": "loot", "crate": "retreat_module_loot", "directory": "src/modules/loot", "cpp_directory": "game/retreat_game_rules/optional/loot", "setup": "setup_loot", "setup_header": "optional/loot/setup.hpp", "requires": ["inventory"] },
-    { "id": "projectile_launcher", "crate": "retreat_module_projectile_launcher", "directory": "src/modules/projectile_launcher", "cpp_directory": "game/retreat_game_rules/optional/projectile_launcher", "setup": "setup_projectile_launcher", "setup_header": "optional/projectile_launcher/setup.hpp", "requires": [] }
+    { "id": "inventory", "directory": "game/retreat_game_rules/optional/inventory", "setup": "setup_inventory", "setup_header": "optional/inventory/setup.hpp", "requires": [] },
+    { "id": "loot", "directory": "game/retreat_game_rules/optional/loot", "setup": "setup_loot", "setup_header": "optional/loot/setup.hpp", "requires": ["inventory"] },
+    { "id": "projectile_launcher", "directory": "game/retreat_game_rules/optional/projectile_launcher", "setup": "setup_projectile_launcher", "setup_header": "optional/projectile_launcher/setup.hpp", "requires": [] }
   ],
-  "leave_out_a_module": {
-    "delete": "its directory",
-    "module_list_file": "src/modules/mod.rs",
-    "module_list_lines": ["mod {id};", "    {id}::MODULE,"],
-    "dependency_file": "Cargo.toml",
-    "dependency_line_start": "{crate} = "
-  },
   "scripts": {
     "directory": "scripts/verify",
     "needs_header": "# needs: ",

@@ -9,21 +9,19 @@ export const PLAY_SITE_PORT = 8080;
 /** With `--short`, the first match ends this many seconds after the first player appears. */
 export const SHORT_MATCH_SECONDS = 30;
 
-export const PLAY_SITE_USAGE = `play-site.bat [--cpp] [--short] [--no-browser] [--no-build] [--port <n>]
-  --cpp         play the C++ game (game/) instead of the Rust one
+export const PLAY_SITE_USAGE = `play-site.bat [--short] [--no-browser] [--no-build] [--port <n>]
   --short       the first match ends ${SHORT_MATCH_SECONDS} s after the first player appears (default: the real 180 s match)
   --no-browser  do not open the browser
-  --no-build    do not run cargo build and the web build first
+  --no-build    do not build the game and its web page first
   --port <n>    the website's port (default ${PLAY_SITE_PORT})
   --self-check  start everything twice in a temporary state folder, check it, stop (no browser; a check gate)`;
 
 /** Parses the launcher's arguments; throws with the usage on anything unknown. */
 export function parsePlaySiteArguments(argv) {
-  const options = { short: false, browser: true, build: true, port: PLAY_SITE_PORT, selfCheck: false, cpp: false };
+  const options = { short: false, browser: true, build: true, port: PLAY_SITE_PORT, selfCheck: false };
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index];
     if (argument === "--short") options.short = true;
-    else if (argument === "--cpp") options.cpp = true;
     else if (argument === "--no-browser") options.browser = false;
     else if (argument === "--no-build") options.build = false;
     else if (argument === "--self-check") options.selfCheck = true;
@@ -40,7 +38,7 @@ export function parsePlaySiteArguments(argv) {
 
 /**
  * Where the launcher keeps its state (`target/platform-site/` by default: kept between runs, ignored by
- * git, deleted by `cargo clean`). The server key file sits beside the database it belongs to.
+ * git, deleted with target/). The server key file sits beside the database it belongs to.
  */
 export function playSitePaths(stateDir) {
   return {
@@ -76,7 +74,7 @@ export function playSiteInstructions({ url, short, paths }) {
     `  3. Win the match: the best score when the clock ends wins; alone, you win. ${matchLine}`,
     "  4. Inventory shows the Arena Champion Token; list it for sale, then see it on Market.",
     "     Balances are test balances (the Wallet's daily faucet), with no value.",
-    `play_site: accounts and items are kept in ${paths.postgres} (cargo clean deletes them); logs in ${paths.logs}.`,
+    `play_site: accounts and items are kept in ${paths.postgres} (deleting target/ deletes them); logs in ${paths.logs}.`,
     "play_site: Ctrl+C or closing this window stops the game server, the website and PostgreSQL.",
     "",
   ].join("\n");

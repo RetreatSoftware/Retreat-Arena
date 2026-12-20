@@ -1,11 +1,6 @@
 /target
 saves/
 CLAUDE.local.md
-/dist
-/dist.partial
-
-# Local engine and module checkouts (scripts/dev/local_deps.mjs of the engine); never committed.
-/.cargo/config.toml
 
 # C++ build folders (game/) and local preset overrides.
 /game/build/

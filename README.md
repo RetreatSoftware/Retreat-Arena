@@ -39,21 +39,14 @@ box you have no room for stays (you carry at most 120 rifle rounds, 8 rockets an
 
 You need the launcher to fire rockets.
 
-## Play alone
-
-```powershell
-cargo run
-```
-
-There is nobody to shoot at: it is for looking around.
-
-## Play on this computer (a server and two windows)
+## Play on this computer (a server and a window)
 
 ```powershell
 .\play.bat
 ```
 
-Closing both windows stops the server.
+Builds the C++ game (the first time takes a while), then runs a server and one window; `.\play.bat -ClientCount 2` opens two,
+so you can fight someone. Closing every window stops the server. With nobody else there, it is for looking around.
 
 ## Play on the local network (browsers)
 
@@ -61,20 +54,13 @@ Closing both windows stops the server.
 .\play-lan.bat
 ```
 
-It builds the web version (the first time takes several minutes; needs Node,
-`rustup target add wasm32-unknown-unknown` and `wasm-bindgen-cli`), then runs the server, which
-serves the game's page. Then:
+It builds the game and its browser page (the first time takes several minutes), then runs the server, which serves the page. Then:
 
-1. If Windows asks about the firewall, allow the app on **Private networks** (other devices need TCP
-   port 8443 and UDP port 5000).
-2. On each device on the same network, open the address printed after `players on this network open`
-   (for example `https://192.168.1.20:8443/`) in Chrome or Edge. On this computer
-   `https://localhost:8443/` also works.
-3. The browser warns that the certificate is not trusted (the server made it): choose **Advanced**,
-   then **Proceed**. Nothing is installed. The warning comes back after every server restart.
+1. If Windows asks about the firewall, allow the app on **Private networks**.
+2. On each device on the same network, open the address the window prints (for example `http://192.168.1.20:8443/`) in Chrome or
+   Edge.
 
-The page joins by itself. Ctrl+C stops the server. After changing the game, run `play-lan.bat` again.
-If the printed address is wrong (a VPN), pass the computer's address:
+The page joins by itself. Ctrl+C stops the server. If the printed address is wrong (a VPN), pass the computer's address:
 
 ```powershell
 .\play-lan.bat -LanAddress 192.168.1.20
@@ -93,113 +79,17 @@ Market. Balances are test balances with no value. `.\play-site.bat --short` ends
 seconds after you appear instead of after three minutes.
 
 Ctrl+C (then `Y`) or closing the window stops everything. Accounts and items stay for the next start
-(in `target\platform-site`; `cargo clean` deletes them). It needs PostgreSQL installed (its programs
+(in `target\platform-site`; deleting `target` deletes them). It needs PostgreSQL installed (its programs
 are used; the PostgreSQL service and its password are not).
-
-## Package for players
-
-One folder, `dist`, to copy to the Windows PC that hosts the game: a smaller browser game (release
-build, compressed) and its server, which need neither Rust nor Node there. Both are release builds,
-so the first time takes long (about 30 minutes); it needs `cargo install wasm-opt --locked` besides
-the tools of `play-lan.bat`, and lists what is missing before it builds.
-
-```powershell
-node scripts/package.mjs
-```
-
-On the host, `start-server.bat` in that folder starts the server; the folder's own README says what
-players see. `--out <folder>` puts the package elsewhere.
-
-## Start the parts by hand
-
-1. Server (leave it running). It prints `listening on UDP port 5000 certificate-hash <hash>`; the
-   hash changes every start.
-
-```powershell
-cargo run -- --headless --no-render --server 5000
-```
-
-2. Each player, in another terminal (replace `HASH`):
-
-```powershell
-cargo run -- --connect https://127.0.0.1:5000 --cert-hash HASH
-```
 
 ## Checks
 
-Pictures are written to `target/snapshots/` (browser: `target/snapshots/web/`). `cargo test`
-includes the preset check `arena_preset_full_match`: a whole match over a lossy link.
-
-```powershell
-cargo run -- --headless --commands scripts/verify/walk.cmds
-```
-
-```powershell
-cargo run -- --headless --commands scripts/verify/arena_map.cmds
-```
-
-```powershell
-cargo run -- --headless --commands scripts/verify/visuals.cmds
-```
-
-```powershell
-cargo run -- --headless --commands scripts/verify/colors.cmds
-```
-
-```powershell
-cargo run -- --headless --commands scripts/verify/combat.cmds
-```
-
-```powershell
-cargo run -- --headless --commands scripts/verify/wall.cmds
-```
-
-```powershell
-cargo run -- --headless --commands scripts/verify/rockets.cmds
-```
-
-```powershell
-cargo run -- --headless --commands scripts/verify/match.cmds
-```
-
-```powershell
-cargo run -- --headless --commands scripts/verify/inventory.cmds
-```
-
-```powershell
-cargo run -- --headless --commands scripts/verify/loot.cmds
-```
-
-```powershell
-cargo run -- --headless --no-render --commands scripts/verify/simulation/sounds.cmds
-```
-
-```powershell
-cargo run -- --headless --no-render --commands scripts/verify/simulation/health_match.cmds
-```
-
-```powershell
-node scripts/verify/network/run.mjs
-```
-
-```powershell
-node scripts/web/build.mjs
-```
-
-```powershell
-node scripts/web/run_in_browser.mjs scripts/verify/walk.cmds
-```
-
-```powershell
-node scripts/verify/network/run.mjs --served-page
-```
+Only automated tests are checks: `node scripts/verify/all.mjs --fast` while working (the check queue runs the whole list; the
+gate list is `scripts/verify/all.mjs`). The picture scripts in `scripts/verify/*.cmds` are tools; run one natively with
+`node scripts/verify/all.mjs --only cpp_verify:walk` and open the PNGs in `target/snapshots/cpp/`.
 
 ## Leaving modules out
 
 The rockets, the inventory and the loot are optional ([template.json](template.json)): without the
 rockets there is only the rifle; without items ammunition has no end; with an inventory but no loot,
-players start with the rocket launcher. To check every combination:
-
-```powershell
-node scripts/combinations/check.mjs
-```
+players start with the rocket launcher. Retreat-Forge generates a project with the choices you make.

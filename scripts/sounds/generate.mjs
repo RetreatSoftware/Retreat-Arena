@@ -6,7 +6,7 @@
 //   node scripts/sounds/generate.mjs           writes the files
 //   node scripts/sounds/generate.mjs --check   fails if a committed file differs (CI)
 //
-// A new sound is one entry in SOUNDS; src/arena_game.rs gives it a volume and the module that plays
+// A new sound is one entry in SOUNDS; `game/retreat_game_rules/src/game.cpp` gives it a volume and the module that plays
 // it. Peaks stay well below full scale so several at once do not clip.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

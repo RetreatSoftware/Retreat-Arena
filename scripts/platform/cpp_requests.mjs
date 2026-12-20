@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { gameBuild } from "./game_build.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const EXE = gameBuild(ROOT, true).exe;
+const EXE = gameBuild(ROOT).exe;
 const REFERENCE = join(ROOT, "migration", "reference", "platform");
 const LOGS = join(ROOT, "target", "platform");
 const RELAY_PATH = "/api/v1/game/relay";

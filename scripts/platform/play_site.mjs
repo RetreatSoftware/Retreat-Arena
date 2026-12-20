@@ -2,14 +2,14 @@
 // The arena played through the website on this PC, for a hand test (`play-site.bat`; website build
 // step 8 follow-up, decided 2026-12-10). It:
 //
-//   1. builds what is missing: cargo build, the web build (node scripts/web/build.mjs), and the website
+//   1. builds what is missing: the C++ game (native-debug), its web page (web-release, target/web_release), and the website
 //      at the commit website.mjs pins (fetched into target/website/, built into target/website-target/);
 //   2. starts PostgreSQL kept in target/platform-site/postgres/ (accounts and items survive restarts;
-//      `cargo clean` deletes them), seeds the games, and makes the arena's server key once (kept in
+//      deleting target/ deletes them), seeds the games, and makes the arena's server key once (kept in
 //      target/platform-site/postgres/arena-server-key.txt, never committed; replaced only when the site
 //      refuses it);
 //   3. starts the website on 127.0.0.1:8080 with RETREAT_BUILDS_DIR = target/platform-site/builds/
-//      (arena/ = target/web, stub/ = the website's stub build) and the arena server with
+//      (arena/ = target/web_release, stub/ = the website's stub build) and the arena server with
 //      RETREAT_PLATFORM_URL / RETREAT_PLATFORM_KEY and its offer file in builds/arena/;
 //   4. opens the default browser at the site and prints what to do;
 //   5. stops the server, the website and PostgreSQL on Ctrl+C or when the window closes.
@@ -20,10 +20,10 @@
 // `platform:play_site`) runs the setup twice in a temporary state folder and checks the site, the
 // offer, the link, an account surviving the restart, the kept key, and that everything stops.
 //
-//   node scripts/platform/play_site.mjs [--cpp] [--short] [--no-browser] [--no-build] [--port <n>] [--self-check]
+//   node scripts/platform/play_site.mjs [--short] [--no-browser] [--no-build] [--port <n>] [--self-check]
 //
-// --cpp plays the C++ game instead (`play-site.bat --cpp`, gate `cpp_platform_play_site`): its native-debug
-// server and its web-release build (target/web_release, compressed as players get it).
+// The game is the C++ one (gate `cpp_platform_play_site`): its native-debug server and its web-release build
+// (target/web_release, compressed as players get it).
 
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -36,10 +36,8 @@ import { gameBuild } from "./game_build.mjs";
 import { buildWebsite, findKey, freePort, ownerCommand, startPersistentPostgres, startSite, websiteCheckout } from "./website.mjs";
 
 const ARENA_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const CPP = process.argv.includes("--cpp");
-const { exe: EXE, webBuild: WEB_BUILD } = gameBuild(ARENA_ROOT, CPP);
-// Both games' servers: the state folder is shared, so a run may leave the other one's.
-const PROCESS_IMAGES = { site: ["retreat_site"], server: ["retreat_arena", "arena"] };
+const { exe: EXE, webBuild: WEB_BUILD } = gameBuild(ARENA_ROOT);
+const PROCESS_IMAGES = { site: ["retreat_site"], server: ["arena"] };
 
 function sleep(ms) {
   return new Promise((wake) => setTimeout(wake, ms));
@@ -110,7 +108,7 @@ async function startArenaServer(paths, options, siteUrl, key) {
   writeFileSync(logFile, "");
   let output = "";
   // The copied web build brings a placeholder offer; only the running server's offer may be there.
-  if (CPP) rmSync(paths.offer, { force: true });
+  rmSync(paths.offer, { force: true });
   const server = spawn(EXE, arenaServerArguments(paths, options), {
     cwd: ARENA_ROOT,
     env: { ...process.env, BEVY_ASSET_ROOT: ARENA_ROOT, RETREAT_PLATFORM_URL: siteUrl, RETREAT_PLATFORM_KEY: key },
@@ -125,7 +123,7 @@ async function startArenaServer(paths, options, siteUrl, key) {
   }
   const deadline = Date.now() + 120_000;
   // The C++ server writes its offer once the website registered it.
-  while (!(CPP ? existsSync(paths.offer) : output.includes("server offer written"))) {
+  while (!existsSync(paths.offer)) {
     if (server.exitCode !== null) throw new Error(`play_site: the arena server exited (${server.exitCode}); log ${logFile}`);
     if (Date.now() > deadline) throw new Error(`play_site: the arena server wrote no offer within 120 s; log ${logFile}`);
     await sleep(250);
@@ -236,7 +234,7 @@ async function selfCheck(options) {
     try {
       expect(first.databaseCreated && first.keyCreated, "the first start made the database and the server key");
       const offer = await (await fetch(`${first.url}/builds/arena/retreat-server.json`)).json();
-      const offered = CPP ? /^[0-9a-f]{32}$/.test(offer.server_id) : Number.isInteger(offer.web_transport_port) && /^[0-9a-f]{64}$/.test(offer.certificate_hash);
+      const offered = /^[0-9a-f]{32}$/.test(offer.server_id);
       expect(offered, "the site serves the arena server's offer");
       expect((await fetch(`${first.url}/builds/arena/index.html`)).ok, "the site serves the arena web build");
       expect((await (await fetch(`${first.url}/games/arena`)).text()).includes("Arena"), "the arena game page answers");
@@ -306,7 +304,7 @@ try {
 }
 try {
   if (options.build) {
-    for (const [command, args, what] of gameBuild(ARENA_ROOT, CPP).buildSteps) run(command, args, what);
+    for (const [command, args, what] of gameBuild(ARENA_ROOT).buildSteps) run(command, args, what);
   }
   for (const needed of [EXE, join(WEB_BUILD, "index.html")]) {
     if (!existsSync(needed)) throw new Error(`play_site: ${needed} is missing; run without --no-build`);

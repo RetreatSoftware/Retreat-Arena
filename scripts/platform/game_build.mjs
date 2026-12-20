@@ -1,5 +1,5 @@
-// Which game the website scripts play: the frozen Rust one (until cutover) or the C++ one (`--cpp`). The one place
-// that says where each build is and how to make it.
+// Which build the website scripts play: the C++ game (the Rust one was deleted at the cutover, 2026-12-20). The one place
+// that says where the build is and how to make it.
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -20,18 +20,8 @@ export function cppWebPageArguments(preset, out) {
 }
 
 /** `{ exe, webBuild, buildSteps }` of the game in `root`; a build step is `[program, args, what]`. */
-export function gameBuild(root, cpp) {
+export function gameBuild(root) {
   const suffix = process.platform === "win32" ? ".exe" : "";
-  if (!cpp) {
-    return {
-      exe: join(root, "target", "debug", `retreat_arena${suffix}`),
-      webBuild: join(root, "target", "web"),
-      buildSteps: [
-        ["cargo", ["build"], "building the game (cargo build)"],
-        ["node", ["scripts/web/build.mjs"], "building the web build (node scripts/web/build.mjs)"],
-      ],
-    };
-  }
   return {
     exe: join(root, "game", "build", "native-debug", "app", `arena${suffix}`),
     webBuild: join(root, CPP_WEB_RELEASE_DIR),

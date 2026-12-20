@@ -3,9 +3,9 @@
 // bullet; a local gate, `platform:end_to_end` in scripts/verify/all.mjs):
 //
 //   1. the website (website.mjs) on a throwaway PostgreSQL, with the seeded games, a server key for
-//      `arena`, and RETREAT_BUILDS_DIR = a temp folder holding the arena web build (target/web) in
+//      `arena`, and RETREAT_BUILDS_DIR = a temp folder holding the arena web build (target/web_release) in
 //      arena/ and the website's stub build in stub/;
-//   2. the arena server (target/debug), linked with RETREAT_PLATFORM_URL / RETREAT_PLATFORM_KEY, writing
+//   2. the arena server (game/build/native-debug), linked with RETREAT_PLATFORM_URL / RETREAT_PLATFORM_KEY, writing
 //      its offer to builds/arena/retreat-server.json, running scripts/platform/server.cmds;
 //   3. headless Chrome through the website: sign up (command API), open the arena's page, submit its
 //      Play form (DOM, no pixel clicks); the Play page frames the arena build with the play token, the
@@ -18,12 +18,12 @@
 //      (`server_key_revoked`, with how to make a new key).
 //
 // PNGs (open them): target/snapshots/platform/play_page.png, inventory.png, market.png.
-// Needs: cargo build, node scripts/web/build.mjs (the check runner builds both first), PostgreSQL
+// Needs: gates cpp_native and cpp_web_release_page (the check runner builds both first), PostgreSQL
 // server binaries, Chrome or Edge. Logs: target/platform/.
 //
-//   node scripts/platform/end_to_end.mjs [--cpp] [--timeout <seconds>]
+//   node scripts/platform/end_to_end.mjs [--timeout <seconds>]
 //
-// --cpp plays the C++ game (gate `cpp_platform_end_to_end`): game/build/native-debug's server and client, and
+// The game is the C++ one (gate `cpp_platform_end_to_end`): game/build/native-debug's server and client, and
 // the web-release build as players get it (target/web_release, gate `cpp_web_release_page`). The server registers
 // with the website's relay instead of writing a port and certificate, and two more things are checked: the browser
 // gets the compressed copies, and a player whose connection is cut rejoins as the same player.
@@ -34,12 +34,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { gameBuild } from "./game_build.mjs";
+import { engineFolder, gameBuild } from "./game_build.mjs";
 import { buildWebsite, findKey, ownerCommand, startSite, startThrowawayPostgres, websiteCheckout } from "./website.mjs";
 
 const ARENA_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const CPP = process.argv.includes("--cpp");
-const { exe: EXE, webBuild: WEB_BUILD } = gameBuild(ARENA_ROOT, CPP);
+const { exe: EXE, webBuild: WEB_BUILD } = gameBuild(ARENA_ROOT);
 const SNAPSHOTS = join(ARENA_ROOT, "target", "snapshots", "platform");
 const LOGS = join(ARENA_ROOT, "target", "platform");
 const ITEM_NAME = "Arena Champion Token";
@@ -89,7 +88,7 @@ async function waitFor(what, seconds, ready) {
 
 /** Starts the arena executable with a log file; returns the child and a function giving its output. */
 function startArena(name, args, env = {}) {
-  const logFile = join(LOGS, `${CPP ? "cpp_" : ""}${name}.log`);
+  const logFile = join(LOGS, `cpp_${name}.log`);
   writeFileSync(logFile, "");
   let output = "";
   const child = spawn(EXE, args, {
@@ -108,10 +107,9 @@ function startArena(name, args, env = {}) {
   return { child, output: () => output, logFile };
 }
 
-/** The engine checkout Cargo.lock pins (its browser launcher is used, as run_in_browser.mjs does). */
+/** The engine checkout `game/engine.pin` names (its browser launcher is used, as run_in_browser.mjs does). */
 async function browserLauncher() {
-  const { engineCheckout } = await import(pathToFileURL(join(ARENA_ROOT, "scripts", "web", "engine_checkout.mjs")).href);
-  return import(pathToFileURL(join(engineCheckout(), "scripts", "web", "browser_launch.mjs")).href);
+  return import(pathToFileURL(join(engineFolder(ARENA_ROOT), "scripts", "web", "browser_launch.mjs")).href);
 }
 
 /** A page of the browser: navigate, evaluate (awaiting promises) and capture. */
@@ -163,9 +161,8 @@ function gameCommand(page, line) {
   return page.evaluate(`document.querySelector("[data-play-frame]").contentWindow.__retreat.command(${JSON.stringify(line)}).then(() => "ok")`);
 }
 
-/** How a native client reaches the server: the C++ server's signaling address (from its output), or the Rust offer. */
-function clientAddress(server, offer) {
-  if (!CPP) return ["--connect", `https://127.0.0.1:${offer.web_transport_port}`, "--cert-hash", offer.certificate_hash];
+/** How a native client reaches the server: the server's signaling address (from its output). */
+function clientAddress(server) {
   return ["--connect", server.output().match(/signaling (http:\/\/127\.0\.0\.1:\d+)/)[1]];
 }
 
@@ -199,7 +196,7 @@ async function expectRefusedJoin(name, server, offer, token, code) {
   const deniedBefore = (server.output().match(/denied by the identity check/g) ?? []).length;
   const client = startArena(name, [
     "--headless", "--no-render", "--real-time",
-    ...clientAddress(server, offer),
+    ...clientAddress(server),
     "--identity-token", token,
     "--commands", "scripts/platform/denied_client.cmds",
   ]);
@@ -216,7 +213,7 @@ async function expectRefusedJoin(name, server, offer, token, code) {
 
 async function main() {
   for (const needed of [EXE, join(WEB_BUILD, "index.html")]) {
-    if (!existsSync(needed)) throw new Error(`end_to_end: ${needed} is missing; build it first (${CPP ? "gates cpp_native and cpp_web_release_page" : "cargo build and node scripts/web/build.mjs"})`);
+    if (!existsSync(needed)) throw new Error(`end_to_end: ${needed} is missing; build it first (gates cpp_native and cpp_web_release_page)`);
   }
   rmSync(SNAPSHOTS, { recursive: true, force: true });
   mkdirSync(LOGS, { recursive: true });
@@ -247,7 +244,7 @@ async function main() {
     ["--headless", "--no-render", "--real-time", "--server", "0", "--server-offer-file", offerFile, "--commands", "scripts/platform/server.cmds"],
     { RETREAT_PLATFORM_URL: site.url, RETREAT_PLATFORM_KEY: serverKey },
   );
-  await waitFor("the arena server to write its offer", 120, () => (CPP ? existsSync(offerFile) : server.output().includes("server offer written")));
+  await waitFor("the arena server to write its offer", 120, () => existsSync(offerFile));
   if (!server.output().includes(`retreat-platform: linked to ${site.url}`)) throw new Error("end_to_end: the arena server did not link to the website");
   const offer = JSON.parse(readFileSync(offerFile, "utf8"));
 
@@ -264,16 +261,13 @@ async function main() {
   await waitFor("the Play page with the arena frame", 30, () => page.evaluate(`!!document.querySelector("[data-play-frame]")`));
   const usedToken = await page.evaluate(`new URL(document.querySelector("[data-play-frame]").src).hash.split("play_token=")[1]`);
   if (!usedToken?.startsWith("rpt1.")) throw new Error("end_to_end: the Play page framed the build without a play token");
-  // The C++ page has no script state to wait for; its join below answers only once it runs.
-  if (!CPP) await waitFor("the arena build to start", 300, () =>
-    page.evaluate(`(() => { const game = document.querySelector("[data-play-frame]").contentWindow; return !!game.__retreat && (() => { const s = game.__retreat.status(); return (typeof s === "string" ? JSON.parse(s) : s)?.script === "none"; })(); })()`),
-  );
-  // The game clears it as it starts; the C++ page may still be loading here.
-  await waitFor("the build to clear the play token from its address", CPP ? 300 : 10, () =>
+  // The page has no script state to wait for; its join below answers only once it runs. The game clears the token as it
+  // starts; the page may still be loading here.
+  await waitFor("the build to clear the play token from its address", 300, () =>
     page.evaluate(`!document.querySelector("[data-play-frame]").contentWindow.location.hash.includes("play_token")`),
   );
   await waitFor("the browser player to join the server", 300, () => gameCommand(page, "assert.net_joined"));
-  if (CPP) await expectCompressedDownload(page);
+  await expectCompressedDownload(page);
   // Three rifle shots as the player's input (`net.send`: the line the trigger sends for a click; a headless
   // page in a frame gets no pointer lock, which a real click needs first).
   for (let shot = 0; shot < 3; shot++) {
@@ -290,7 +284,7 @@ async function main() {
   );
   console.log(`end_to_end: the player joined and won as platform player ${won[1]}`);
   await waitFor("the website to confirm the grant", 60, () => server.output().includes("platform: grant_item ok"));
-  if (CPP) await expectRejoin(page, server);
+  await expectRejoin(page, server);
   await page.open(`${site.url}/inventory`);
   const inventory = await page.evaluate("document.body.innerText");
   if (!inventory.includes(ITEM_NAME)) throw new Error(`end_to_end: the inventory does not show the ${ITEM_NAME}:\n${inventory}`);
