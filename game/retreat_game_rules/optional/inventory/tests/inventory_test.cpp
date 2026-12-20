@@ -1,4 +1,7 @@
 // What `inventory` adds to the checks (port of src/modules/inventory/tests.rs).
+//
+// Speed (task Q4b): one client (player 0), a short clean link and the rifle's reload shortened by `game_app`; the
+// lossy-link versions of these flows are not tests any more (CLAUDE.md, "Rules without a fast test").
 #include <gtest/gtest.h>
 
 #include "net_play.hpp"
@@ -8,24 +11,18 @@
 namespace retreat::game_rules::testing {
 namespace {
 
-// Player 1, wounded, uses the kit it started with.
-MatchPart full_match(Game& game) {
-    game.on_server("health.damage 1 60 0");
-    game.run(60);
-    // The input may be lost on the way: sent again until it arrived.
-    for (int attempt = 0; attempt < 5; ++attempt) {
-        if (health(game.server(), 1) == 40) {
-            game.input(1, "inventory.use health_kit");
-            game.run(61);
-        }
-    }
-    game.on_server("assert.health 1 90");
-    game.on_server("assert.inventory 1 health_kit 0");
-    return {.kills = 0, .sounds = {"item/1/1"}};
-}
-
+// A test only changes `quiet`: a respawned dummy picking up its own kit is the server's to say; nothing here.
 // NOLINTNEXTLINE(bugprone-throwing-static-initialization): test registration; a failed allocation ends the run anyway
-const RegisterModuleTest registered{{.module = "inventory", .full_match = &full_match, .quiet = nullptr}};
+const RegisterModuleTest registered{{.module = "inventory", .quiet = nullptr}};
+
+// Runs until `done` holds, at most `most` ticks.
+template <class Done>
+bool run_until_done(Game& game, std::uint64_t most, Done done) {
+    for (std::uint64_t tick = 0; tick < most && !done(); ++tick) {
+        game.run(1);
+    }
+    return done();
+}
 
 TEST(Inventory, its_sound_is_in_the_assets) {
     engine_netcore::NetHarness harness({}, 0, &game_app);
@@ -34,49 +31,54 @@ TEST(Inventory, its_sound_is_in_the_assets) {
     expect_asset(config.use_sound.value_or(gameplay_api::SoundCue{}).path);
 }
 
-TEST(Inventory, reserves_and_health_kits_agree_on_every_machine_over_a_lossy_link) {
-    Game game({.latency_ticks = 8, .jitter_ticks = 2, .loss = 0.08F});
-    game.face_off();
-    // Client 1 shoots into the sky twice and reloads: the reserve pays.
-    for (const char* line : {"rifle.fire 0 1.2", "rifle.fire 0 1.2", "rifle.reload"}) {
-        game.input(1, line);
-        game.run(21);
-    }
-    game.run(150);
-    const std::uint32_t fired = 60 - items_of(game.server(), 1, "rifle_ammo");
-    EXPECT_GE(fired, 1U);
-    EXPECT_LE(fired, 2U) << fired << " rounds left the reserve";
-    EXPECT_EQ(carried(game.server(), 1, gameplay_api::WeaponKind::Rifle).ammo, 30U);
-    // Wounded, it uses its kit: at once on its own machine, then everywhere.
-    game.on_server("health.damage 1 70 0");
-    game.run(40);
-    // The input may be lost on the way: then the prediction is taken back and it is sent again.
-    int attempts = 0;
-    while (health(game.server(), 1) == 30) {
-        ASSERT_LE(++attempts, 5) << "no use of the kit ever arrived";
-        game.input(1, "inventory.use health_kit");
+TEST(Inventory, the_reserve_pays_for_a_reload_on_every_machine) {
+    Game game(quick_link, 2, 1);
+    // Two shots into the sky, then a reload: the reserve pays.
+    for (const char* line : {"rifle.fire 0 1.2", "rifle.fire 0 1.2"}) {
+        game.input(0, line);
         game.run(3);
-        EXPECT_EQ(health(game.client(1), 1), 80U) << "predicted";
-        EXPECT_EQ(health(game.server(), 1), 30U) << "not there yet";
-        game.run(100);
     }
-    EXPECT_EQ(health(game.server(), 1), 80U);
+    ASSERT_TRUE(run_until_done(game, 20,
+                               [&] { return carried(game.server(), 0, gameplay_api::WeaponKind::Rifle).ammo == 28; }));
+    game.input(0, "rifle.reload");
+    ASSERT_TRUE(run_until_done(game, 20,
+                               [&] { return carried(game.server(), 0, gameplay_api::WeaponKind::Rifle).ammo == 30; }));
+    game.run(3);
     for (api::App* app : game.machines()) {
-        EXPECT_EQ(items_of(*app, 1, "health_kit"), 0U);
-        EXPECT_EQ(items_of(*app, 1, "rifle_ammo"), 60 - fired);
-        EXPECT_EQ(items_of(*app, 0, "health_kit"), 1U);
+        EXPECT_EQ(items_of(*app, 0, "rifle_ammo"), 58U) << "two rounds left the reserve";
+    }
+    game.assert_clients_agree("after the reload");
+}
+
+TEST(Inventory, a_health_kit_heals_at_once_on_its_own_machine_then_everywhere_and_a_death_resets_the_loadout) {
+    Game game(quick_link, 2, 1);
+    // A respawned player picking up its own drop is the server's to say.
+    for (const ModuleTest& module : module_tests()) {
+        if (module.quiet != nullptr) {
+            module.quiet(game.server());
+        }
+    }
+    game.run(6);  // spawn protection
+    game.on_server("health.damage 0 70 1");
+    ASSERT_TRUE(run_until_done(game, 10, [&] { return health(game.client(0), 0) == 30; }));
+    game.input(0, "inventory.use health_kit");
+    game.run(1);
+    EXPECT_EQ(health(game.client(0), 0), 80U) << "predicted";
+    EXPECT_EQ(health(game.server(), 0), 30U) << "not there yet";
+    ASSERT_TRUE(run_until_done(game, 10, [&] { return health(game.server(), 0) == 80; }));
+    game.run(3);
+    for (api::App* app : game.machines()) {
+        EXPECT_EQ(items_of(*app, 0, "health_kit"), 0U);
     }
     game.assert_clients_agree("after the kit");
     // A death empties it, the new life starts with the loadout.
-    game.on_server("health.kill 1");
-    game.run(40);
-    for (std::size_t index = 0; index < 2; ++index) {
-        EXPECT_EQ(items_of(game.client(index), 1, "rifle_ammo"), 0U);
-    }
-    game.run(250);
+    game.on_server("health.kill 0");
+    ASSERT_TRUE(run_until_done(game, 10, [&] { return items_of(game.client(0), 0, "rifle_ammo") == 0; }));
+    ASSERT_TRUE(run_until_done(game, 40, [&] { return health(game.server(), 0) == 100; }));
+    game.run(3);
     for (api::App* app : game.machines()) {
-        EXPECT_EQ(items_of(*app, 1, "rifle_ammo"), 60U);
-        EXPECT_EQ(items_of(*app, 1, "health_kit"), 1U);
+        EXPECT_EQ(items_of(*app, 0, "rifle_ammo"), 60U);
+        EXPECT_EQ(items_of(*app, 0, "health_kit"), 1U);
     }
     EXPECT_EQ(game.harness.server().stats().refusals(), 0U);
 }

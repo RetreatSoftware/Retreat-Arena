@@ -22,6 +22,9 @@
 #include "retreat_gameplay_api/match_state.hpp"
 #include "retreat_gameplay_api/player.hpp"
 #include "retreat_gameplay_api/score.hpp"
+#include "retreat_module_health/config.hpp"
+#include "retreat_module_match/config.hpp"
+#include "retreat_module_rifle/config.hpp"
 
 namespace retreat::game_rules::testing {
 namespace {
@@ -119,12 +122,30 @@ void game_app(api::App& app) {
     engine_visuals::install_visuals(app, false);
     engine_input::install_input(app);
     configure_game(app);
+    // Shorter times (task Q4b: a test takes at most 0.1 s and a tick costs ms): the rules are the same at any length.
+    app.world().resource<modules_health::HealthConfig>().respawn_delay_seconds = 0.2F;
+    app.world().resource<modules_health::HealthConfig>().spawn_protection_seconds = 0.05F;
+    app.world().resource<modules_rifle::RifleConfig>().fire_interval_seconds = 0.03F;
+    app.world().resource<modules_rifle::RifleConfig>().reload_seconds = 0.05F;
+    app.world().resource<modules_match::MatchConfig>().length_seconds = 2.0F;
+    app.world().resource<modules_match::MatchConfig>().result_seconds = 0.2F;
 }
 
-Game::Game(const engine_net::LinkConditions& link, std::int64_t margin_ticks)
-    : harness(config(link, margin_ticks), 2, &game_app) {
-    harness.run(100);
-    EXPECT_TRUE(harness.all_joined());
+Game::Game(const engine_net::LinkConditions& link, std::int64_t margin_ticks, std::uint32_t clients)
+    : harness(config(link, margin_ticks), clients, &game_app), client_count(clients) {
+    EXPECT_TRUE(harness.run_until_joined(150)) << "the clients did not join";
+    // Each client has its character (and the others' health) before the test starts.
+    for (std::uint64_t tick = 0; tick < 150; ++tick) {
+        bool ready = true;
+        for (std::uint32_t index = 0; index < clients; ++index) {
+            ready = ready && players_with_health(client(index)) >= clients;
+        }
+        if (ready) {
+            break;
+        }
+        harness.run(1);
+    }
+    harness.run(2);
 }
 
 void Game::on_server(std::string_view line) {
@@ -166,7 +187,7 @@ void Game::face_off() {
     for (const auto& [name, feet] : {std::pair{"player_1", shooter_feet}, std::pair{"player_0", target_feet}}) {
         on_server(std::format("physics.teleport {} {} 0.6 {}", name, feet.x, feet.z));
     }
-    run(150);
+    run(12);
 }
 
 void Game::run_until_health(std::uint32_t player, std::uint32_t wanted, std::uint64_t most) {
@@ -182,7 +203,7 @@ void Game::run_until_health(std::uint32_t player, std::uint32_t wanted, std::uin
 
 void Game::assert_clients_agree(std::string_view moment) {
     const Gameplay truth = gameplay(server());
-    for (std::size_t index = 0; index < 2; ++index) {
+    for (std::size_t index = 0; index < client_count; ++index) {
         EXPECT_TRUE(gameplay(client(index)) == truth) << "client " << index << " " << moment;
     }
 }

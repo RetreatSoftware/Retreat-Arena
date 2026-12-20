@@ -231,3 +231,29 @@ debug build's slow frames stretch one click over two or three shots.
 **Commands.** `node scripts/cpp/cpp.mjs build|test <preset>`; the game is
 `game/build/<preset>/app/arena.exe` (assets copied beside it). All gates: `scripts/verify/all.mjs` (`cpp_*`).
 C++ snapshots: `target/snapshots/cpp/`.
+
+## Rules without a fast test (task Q4b, 2026-12-20)
+
+Every automated test takes at most 0.1 s (root `CLAUDE.md`). In a debug build the engine ticks a server in 0.27 ms but
+each network client in about 1.4 ms (2.9 ms per tick with two clients for 43 entities), so a network test has room for
+about 25 to 40 ticks. `net_play.cpp` therefore runs on a short clean link (`quick_link`), joins only until the clients
+have their characters, and `game_app` shortens the game's times (respawn 0.2 s, spawn protection 0.05 s, match 2 s, result
+0.2 s, rifle interval and reload 0.03 and 0.05 s; production defaults are unchanged); one client is used wherever player 0
+is enough. Every wait is a bounded `run_until` on the state. What no longer has a test:
+
+- **`ArenaPreset.FullMatch`** (the whole 180 s match over a lossy link, each optional module's part, sounds heard on a
+  client, HUD banner and score row, the next match): about 34 s at any setting. Its parts that fit are tests of their own
+  (damage, death, score, respawn, match end, winner, restart, predicted timers).
+- **Every lossy-link flow** (`bad_link`, 8 ticks latency with 8 % loss): clients agreeing after damage and walking, a
+  lag-compensated shot at a running target (`a_shot_at_a_running_target_hits_what_the_shooter_saw`), the loot flow, the
+  inventory flow. A bug that shows only with loss or long latency is not covered here (the engine's own network tests and
+  Retreat-Modules' `NetHarness` tests cover loss).
+- **Holding fire until a kill** (rifle over the network, 5 hits, the victim's respawn and ammo refill) and **walking
+  through a dead body**.
+- **Walking with a jump, a dash and a look turn** (agreement of all three on every machine): the walk test only walks.
+- **Loot**: the other player taking a death drop, what did not fit staying, drops ending with a new match.
+- **Inventory**: the lossy resend of a lost `inventory.use`.
+- **Projectile launcher** (rocket predicted once, the server's blast, a restart with a rocket in flight): no fast
+  network test of it remains.
+- **Second client**: most tests have only player 0; the two-client tests are `a_shot_clearly_above_a_fox_misses`.
+- `scripts/platform/play_site_plan.test.mjs` is a `node --test` file, measured separately.

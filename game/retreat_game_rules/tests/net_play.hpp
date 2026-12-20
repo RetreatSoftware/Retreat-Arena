@@ -26,16 +26,22 @@ inline constexpr Vec3 target_feet{-8.0F, 0.0F, 18.0F};
 
 // A slow, jittery link that loses packets.
 inline constexpr engine_net::LinkConditions bad_link{.latency_ticks = 4, .jitter_ticks = 1, .loss = 0.05F};
+// A short, clean link: the tests of the rules (not of the link) use it, because a test takes at most 0.1 s and a tick
+// of a client costs about 1.4 ms in a debug build (task Q4b).
+inline constexpr engine_net::LinkConditions quick_link{.latency_ticks = 1, .jitter_ticks = 0, .loss = 0.0F};
 
 // The whole game on one machine of the harness.
 void game_app(api::App& app);
 
 class Game {
 public:
-    // A server and two joined clients; each client has a character.
-    explicit Game(const engine_net::LinkConditions& link = bad_link, std::int64_t margin_ticks = 4);
+    // A server and `clients` joined clients (at most 2: players 0 and 1); each client has a character. It runs only
+    // until they have joined.
+    explicit Game(const engine_net::LinkConditions& link = quick_link, std::int64_t margin_ticks = 2,
+                  std::uint32_t clients = 2);
 
     engine_netcore::NetHarness harness;
+    std::uint32_t client_count;
 
     void run(std::uint64_t ticks) {
         harness.run(ticks);
@@ -48,7 +54,11 @@ public:
     }
     // Every machine, the server first.
     [[nodiscard]] std::vector<api::App*> machines() {
-        return {&harness.server_app(), &harness.client_app(0), &harness.client_app(1)};
+        std::vector<api::App*> all{&harness.server_app()};
+        for (std::uint32_t index = 0; index < client_count; ++index) {
+            all.push_back(&harness.client_app(index));
+        }
+        return all;
     }
     // Runs a command; a failure fails the test with its message.
     void on_server(std::string_view line);
@@ -83,20 +93,10 @@ struct Character {
 // checks nothing there.
 void expect_asset(std::string_view path);
 
-// What a module did in the full match.
-struct MatchPart {
-    // Kills by player 1.
-    std::int32_t kills = 0;
-    // Starts of sound ids client 0 must have been asked for.
-    std::vector<std::string> sounds;
-};
-
 // What an optional module adds to the checks every selection runs.
 struct ModuleTest {
-    // The module's id; parts run in the order the modules are set up (`Setup::modules`).
+    // The module's id; tests run in the order the modules are set up (`Setup::modules`).
     std::string_view module;
-    // Its part of the full match, after the opening rifle kill (player 1 killed player 0, who has respawned).
-    MatchPart (*full_match)(Game&) = nullptr;
     // Switches off, on the server, what a client cannot predict (may be null).
     void (*quiet)(api::App&) = nullptr;
 };
