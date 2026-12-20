@@ -187,7 +187,7 @@ void Game::face_off() {
     for (const auto& [name, feet] : {std::pair{"player_1", shooter_feet}, std::pair{"player_0", target_feet}}) {
         on_server(std::format("physics.teleport {} {} 0.6 {}", name, feet.x, feet.z));
     }
-    run(12);
+    run(7);
 }
 
 void Game::run_until_health(std::uint32_t player, std::uint32_t wanted, std::uint64_t most) {
