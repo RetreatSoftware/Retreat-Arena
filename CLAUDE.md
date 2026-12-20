@@ -239,7 +239,7 @@ each network client in about 1.4 ms (2.9 ms per tick with two clients for 43 ent
 about 25 to 40 ticks. `net_play.cpp` therefore runs on a short clean link (`quick_link`), joins only until the clients
 have their characters, and `game_app` shortens the game's times (respawn 0.2 s, spawn protection 0.05 s, match 2 s, result
 0.2 s, rifle interval and reload 0.03 and 0.05 s; production defaults are unchanged); one client is used wherever player 0
-is enough. Every wait is a bounded `run_until` on the state. What no longer has a test:
+is enough. Every wait is a bounded `run_until` on the state. What no longer has a test (TEMPORARY: Q4a is fixing the engine's client tick and harness start; the deleted tests are in git at commit 2bafbe79f93e29463fa517fdc64567c0b61a9bf2, files `game/retreat_game_rules/tests/net_play_test.cpp` and `optional/*/tests/*.cpp`. Restore them on the new engine and delete only those still over 0.1 s):
 
 - **`ArenaPreset.FullMatch`** (the whole 180 s match over a lossy link, each optional module's part, sounds heard on a
   client, HUD banner and score row, the next match): about 34 s at any setting. Its parts that fit are tests of their own
