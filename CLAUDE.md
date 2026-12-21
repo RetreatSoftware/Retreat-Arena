@@ -61,7 +61,7 @@ The rule "with rockets and no `loot`, players start with the launcher" is `Setup
 - **Packaging for players is Retreat-Forge's** (the Rust `scripts/package.mjs` was deleted at the cutover). The website build players get is `web-release`
   in `target/web_release` with compressed copies (gate `cpp_web_release_page`).
 - **Checks are the automated tests only** (the user's rule, 2026-12-17; root `CLAUDE.md`, "When to run which checks"): `node scripts/verify/all.mjs --fast`
-  while working, then commit and `node ../Retreat-Engine-3D/scripts/checks/queue_submit.mjs --wait`. `scripts/verify/all.mjs` is THE gate list; its other
+  while working, then commit, run `node scripts/verify/all.mjs`, then `git pull --rebase origin main` and `git push origin main`. `scripts/verify/all.mjs` is THE gate list; its other
   gates (sounds, verify scripts, browser, network, platform) are tools run by name (`--only <gate>`). CI (`.github/workflows/ci.yml`) runs the C++ tests
   (native-debug, web-dev). Every "run it" above is for seeing or debugging a change, never a required step. C++ snapshots: `target/snapshots/cpp/`.
 
